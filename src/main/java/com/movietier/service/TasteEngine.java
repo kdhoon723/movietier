@@ -52,6 +52,11 @@ public class TasteEngine {
         return means.getOrDefault(userId, 0.0);
     }
 
+    /** 영화의 우리 사이트 평균 점수(평가 없으면 0) */
+    public double movieAverage(int movieId) {
+        return TasteMath.mean(byMovie.getOrDefault(movieId, Map.of()));
+    }
+
     /** 두 사용자 유사도. 공통 5편 미만이면 null */
     public Similarity similarity(int u, int v) {
         return similaritiesOf(u).get(v);

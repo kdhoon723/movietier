@@ -366,11 +366,11 @@ sequenceDiagram
 | API 명칭 | The Movie Database API v3 | MDBList API |
 | 제공 기관 | TMDB(themoviedb.org) | MDBList(mdblist.com) |
 | 공식 사이트 | https://www.themoviedb.org | https://mdblist.com |
-| API 문서 | https://developer.themoviedb.org/reference | https://api.mdblist.com/docs (구현 단계에서 실제 응답으로 확인) |
-| 사용 기능 | genre/movie/list, discover/movie, movie/top_rated, trending/movie/week, movie/{id}(credits, watch/providers), search/movie, search/person, person/{id}(movie_credits) | TMDB id 또는 IMDb id로 영화 평점 조회(IMDb, 로튼토마토 평론가·관객) |
+| API 문서 | https://developer.themoviedb.org/reference | https://api.mdblist.com/docs |
+| 사용 기능 | genre/movie/list, discover/movie, movie/top_rated, trending/movie/week, movie/{id}(credits, watch/providers), search/movie, search/person, person/{id}(movie_credits) | `GET https://api.mdblist.com/tmdb/movie/{tmdbId}?apikey=키` → `ratings` 배열의 source `imdb`(10점, votes), `tomatoes`(로튼토마토 평론가 %), `popcorn`(로튼토마토 관객 %). 없는 영화는 404 `{"error":"Item not found"}`, 잘못된 키는 401 |
 | 데이터 형식 | JSON | JSON |
-| 인증 | API Key(쿼리 `api_key`) 또는 읽기 토큰(Authorization: Bearer). 설정 파일에 든 키 종류를 3-②에서 확인해 맞춘다 | API Key(쿼리 `apikey`) |
-| 사용량 제한 | 초당 약 50건 수준(공식 안내 기준, 서버는 20건 이하로 조절) | 무료 등급 하루 요청 한도 있음(캐시로 절약) |
+| 인증 | v3 API Key(쿼리 `api_key`) | API Key(쿼리 `apikey`) |
+| 사용량 제한 | 초당 약 50건 수준(공식 안내 기준, 서버는 20건 이하로 조절) | 하루 1,000건(응답 헤더 `x-ratelimit-limit: 1000`, 캐시로 절약) |
 
 ### 6.9 설정과 실행 환경
 | 항목 | 값 |

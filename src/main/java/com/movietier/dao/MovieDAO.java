@@ -399,6 +399,62 @@ public class MovieDAO {
         return list;
     }
 
+    /**
+     * 후보 영화 중 장르·OTT 조건에 맞는 id(추천 필터, FR-41·47). 조건이 없으면 그대로.
+     * providerIds는 DB의 실제 제공처 id 목록이고, 하나라도 제공하면 남긴다(OR)
+     */
+    public Set<Integer> filterIds(List<Integer> candidates, Integer genreId, List<Integer> providerIds)
+            throws SQLException {
+        if (candidates.isEmpty() || (genreId == null && providerIds.isEmpty())) {
+            return new HashSet<>(candidates);
+        }
+        StringBuilder sql = new StringBuilder("SELECT m.id FROM movies m WHERE m.id IN (")
+            .append(placeholders(candidates.size())).append(") ");
+        List<Object> params = new ArrayList<>(candidates);
+        if (genreId != null) {
+            sql.append("AND EXISTS (SELECT 1 FROM movie_genres mg WHERE mg.movie_id = m.id AND mg.genre_id = ?) ");
+            params.add(genreId);
+        }
+        if (!providerIds.isEmpty()) {
+            sql.append("AND EXISTS (SELECT 1 FROM movie_watch_providers mw WHERE mw.movie_id = m.id "
+                + "AND mw.provider_id IN (").append(placeholders(providerIds.size())).append(")) ");
+            params.addAll(providerIds);
+        }
+        Set<Integer> ids = new HashSet<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
+            bind(pstmt, params);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getInt(1));
+                }
+            }
+        }
+        return ids;
+    }
+
+    /** 영화별 감독(취향 분석용) */
+    public Map<Integer, List<PersonRef>> findDirectors(List<Integer> movieIds) throws SQLException {
+        Map<Integer, List<PersonRef>> map = new HashMap<>();
+        if (movieIds.isEmpty()) {
+            return map;
+        }
+        String sql = "SELECT mc.movie_id, p.id, p.name, p.profile_path FROM movie_credits mc "
+            + "JOIN people p ON p.id = mc.person_id WHERE mc.role = 'DIRECTOR' AND mc.movie_id IN ("
+            + placeholders(movieIds.size()) + ")";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            bind(pstmt, new ArrayList<>(movieIds));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    map.computeIfAbsent(rs.getInt(1), k -> new ArrayList<>())
+                        .add(new PersonRef(rs.getInt(2), rs.getString(3), rs.getString(4)));
+                }
+            }
+        }
+        return map;
+    }
+
     /** 영화 요약 목록에 장르 이름을 채운다 */
     public void fillGenres(Connection conn, List<MovieSummary> items) throws SQLException {
         if (items.isEmpty()) {
