@@ -135,7 +135,8 @@ public class TierDAO {
     }
 
     /**
-     * 온보딩 후보(FR-12): 아직 안 매긴 영화 중 많이 알려진(투표 수 많은) 영화.
+     * 온보딩 후보(FR-12, BR-18): 아직 안 매긴 영화 중 MovieTier에서 많이 매긴 영화 순(같으면 TMDB 투표 수 순).
+     * 많이 매긴 영화일수록 다른 사용자와 같이 본 영화가 늘어 10편만 매겨도 이웃을 찾을 수 있다.
      * 전체에서 20편, 한국 영화에서 10편을 골라 섞는다. exclude는 이번 화면에서 "안 봤어요"로 넘긴 영화
      */
     public List<Integer> findOnboardingIds(int userId, List<Integer> exclude) throws SQLException {
@@ -149,7 +150,9 @@ public class TierDAO {
 
     private List<Integer> onboardingQuery(int userId, List<Integer> exclude, boolean koreanOnly, int limit)
             throws SQLException {
-        StringBuilder sql = new StringBuilder("SELECT m.id FROM movies m WHERE m.poster_path IS NOT NULL "
+        StringBuilder sql = new StringBuilder("SELECT m.id FROM movies m "
+            + "LEFT JOIN (SELECT movie_id, COUNT(*) cnt FROM tiers GROUP BY movie_id) s ON s.movie_id = m.id "
+            + "WHERE m.poster_path IS NOT NULL "
             + "AND m.release_date <= CURDATE() "
             + "AND NOT EXISTS (SELECT 1 FROM tiers t WHERE t.user_id = ? AND t.movie_id = m.id) ");
         List<Object> params = new ArrayList<>();
@@ -161,7 +164,7 @@ public class TierDAO {
             sql.append("AND m.id NOT IN (").append(MovieDAO.placeholders(exclude.size())).append(") ");
             params.addAll(exclude);
         }
-        sql.append("ORDER BY m.vote_count DESC, m.id LIMIT ?");
+        sql.append("ORDER BY COALESCE(s.cnt, 0) DESC, m.vote_count DESC, m.id LIMIT ?");
         params.add(limit);
         List<Integer> ids = new ArrayList<>();
         try (Connection conn = DBUtil.getConnection();

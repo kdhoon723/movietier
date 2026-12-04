@@ -30,6 +30,16 @@ public class DemoDataService {
 
     private static final long SEED = 20241476L;
 
+    /**
+     * 공통 영화: 투표 수 상위 전체 45편 + 한국 영화 15편 = 60편.
+     * 새 사용자의 온보딩 첫 묶음(MovieTier에서 많이 매긴 영화 순)이 이 영화들이 되므로,
+     * 테스트 사용자 모두가 이 중 대부분을 보게 해서 새 사용자가 10편만 매겨도 같이 본 영화가 충분하게 한다.
+     */
+    static final int CORE_GLOBAL = 45;
+    static final int CORE_KOREAN = 15;
+    /** 공통 영화를 볼 확률: 기본 0.8, 좋아하는 장르 하나마다 +0.06(최대 0.97) */
+    static final double CORE_WATCH_BASE = 0.8;
+
     /** 취향 그룹: 좋아하는 장르, 싫어하는 장르, 고전 선호 여부 */
     record Group(String key, String label, Set<Integer> likes, Set<Integer> dislikes, boolean classic,
                  String[] nicknames) {
@@ -59,14 +69,17 @@ public class DemoDataService {
     }
 
     public List<SeededUser> seed() throws SQLException {
-        // 평가 후보: 널리 본 영화 320편 + 한국 영화 80편
+        // 평가 후보: 널리 본 영화 320편 + 한국 영화 80편. 그중 앞쪽 45편 + 한국 15편이 공통 영화
+        List<MovieFeatures> global = movieDAO.findFeaturesByVotes(320, false);
+        List<MovieFeatures> korean = movieDAO.findFeaturesByVotes(80, true);
+        Map<Integer, MovieFeatures> core = new LinkedHashMap<>();
+        global.stream().limit(CORE_GLOBAL).forEach(f -> core.put(f.id(), f));
+        korean.stream().limit(CORE_KOREAN).forEach(f -> core.putIfAbsent(f.id(), f));
         Map<Integer, MovieFeatures> pool = new LinkedHashMap<>();
-        for (MovieFeatures f : movieDAO.findFeaturesByVotes(320, false)) {
-            pool.put(f.id(), f);
-        }
-        for (MovieFeatures f : movieDAO.findFeaturesByVotes(80, true)) {
-            pool.putIfAbsent(f.id(), f);
-        }
+        global.forEach(f -> pool.put(f.id(), f));
+        korean.forEach(f -> pool.putIfAbsent(f.id(), f));
+        core.keySet().forEach(pool::remove);
+        List<MovieFeatures> coreMovies = new ArrayList<>(core.values());
         List<MovieFeatures> movies = new ArrayList<>(pool.values());
 
         List<SeededUser> result = new ArrayList<>();
@@ -81,7 +94,9 @@ public class DemoDataService {
                 int count = 80 + random.nextInt(121);
 
                 Map<Integer, Integer> scores = new LinkedHashMap<>();
-                for (MovieFeatures m : pickWatched(movies, group, count, random)) {
+                List<MovieFeatures> watched = pickCore(coreMovies, group, random);
+                watched.addAll(pickWatched(movies, group, Math.max(0, count - watched.size()), random));
+                for (MovieFeatures m : watched) {
                     scores.put(m.id(), score(m, group, bias, koreanFan, random));
                 }
                 int userId = ensureUser(username, nickname);
@@ -91,6 +106,19 @@ public class DemoDataService {
             }
         }
         return result;
+    }
+
+    /** 공통 영화 중 본 영화: 영화마다 CORE_WATCH_BASE + 좋아하는 장르 수 × 0.06의 확률로 본다 */
+    static List<MovieFeatures> pickCore(List<MovieFeatures> core, Group group, Random random) {
+        List<MovieFeatures> watched = new ArrayList<>();
+        for (MovieFeatures m : core) {
+            long liked = m.genreIds().stream().filter(group.likes()::contains).count();
+            double p = Math.min(0.97, CORE_WATCH_BASE + 0.06 * liked);
+            if (random.nextDouble() < p) {
+                watched.add(m);
+            }
+        }
+        return watched;
     }
 
     /** 좋아하는 장르일수록 더 많이 본다: 가중치 w로 비복원 추출(키 = u^(1/w)이 큰 순) */

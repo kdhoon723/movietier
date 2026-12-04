@@ -96,7 +96,7 @@ movietier/
 | MovieServlet `/api/movies/*` | 탐색 목록, 상세, 외부 정보, 언어·장르 목록 |
 | TmdbSearchServlet `/api/search/tmdb` | DB에 없는 영화 TMDB 검색 |
 | TierServlet `/api/tiers/*`, `/api/me/tiers` | 티어 저장·삭제, 내 티어표 |
-| OnboardingServlet `/api/onboarding/movies` | 온보딩용 아직 안 매긴 인기 영화 |
+| OnboardingServlet `/api/onboarding/movies` | 온보딩용 아직 안 매긴 영화(MovieTier에서 많이 매긴 순, 같으면 TMDB 투표 수 순) |
 | RecommendServlet `/api/recommendations` | 추천 |
 | TasteServlet `/api/me/taste` | 내 취향 분석 |
 | UserServlet `/api/users/*` | 사용자 목록, 다른 사람 티어표·일치도 |
@@ -414,7 +414,7 @@ sequenceDiagram
 | 3-⑥ 탐색·상세 | MovieDAO 검색·필터·정렬·페이지 SQL, MovieService, MovieServlet(M1, M2, M4, M5), TmdbSearchServlet(M6) | AC-20-1·2, AC-21-1, AC-22-1~3, AC-23-1, 탐색 1초 이내 | curl 결과와 같은 조건 SQL 대조, `curl -w '%{time_total}'` |
 | 3-⑦ 티어 | TierDAO, TierService(DB에 없는 영화 저장 포함), TierServlet(T1~T4) | AC-10-1~4, AC-11-1, AC-23-2 | curl + DB 조회 |
 | 3-⑧ 계산 엔진 | TasteMath(보정, 유사도, 축소, 예측, 일치도) | AC-40-1·2, AC-43-1 | JUnit: 손계산 예제(사용자 4명·영화 8편) 결과를 테스트에 적고 비교 |
-| 3-⑨ 시연 데이터 | DemoDataService, DemoSeedMain: 취향 그룹 5개 × 4명, 그룹별 장르·연대 선호와 점수 기준 차이·잡음, 인기 상위 400편 안에서 80~200편 평가, 고정 시드 | AC-50-1~3 | SQL로 사용자·티어 수, 같은 그룹/다른 그룹 일치도 평균 비교(JUnit 또는 SQL+계산 출력) |
+| 3-⑨ 시연 데이터 | DemoDataService, DemoSeedMain: 취향 그룹 5개 × 4명, 그룹별 장르·연대 선호와 점수 기준 차이·잡음, 인기 상위 400편 안에서 80~200편 평가, 고정 시드. 그중 공통 영화 60편(투표 수 상위 45 + 한국 15)은 영화마다 0.8 + 좋아하는 장르 수 × 0.06(최대 0.97) 확률로 보고, 나머지 편수를 그룹 취향 가중 추출로 채운다. 새 사용자의 온보딩 첫 묶음(많이 매긴 순)이 이 공통 영화가 되어 10편만 매겨도 같이 본 영화가 충분하다 | AC-50-1~3 | SQL로 사용자·티어 수, 같은 그룹/다른 그룹 일치도 평균 비교(JUnit 또는 SQL+계산 출력) |
 | 3-⑩ 추천·취향·사용자·외부 정보 | RecommendService(R1), TasteService(R2, U1, U2), MdbListApiService, ExternalInfoService(M3), 상세의 prediction | AC-40-3, AC-41-1·2·4, AC-42-1·2, AC-45-1·2, AC-16-2, AC-17-1~3, 추천 2초 이내 | curl, 캐시 두 번째 조회 시 외부 호출 없음(서버 로그), SQL 대조 |
 | 3-⑪ 관리자 JSP | AdminCollectServlet, collect.jsp(JSTL), StatsService, 최신 수집(백그라운드, 동시 실행 방지), 관리자 지정 SQL | AC-34-1·2, AC-32-1·2 | curl로 권한별 상태 코드, Playwright로 관리자 화면 캡처와 수집 실행 |
 | 3-⑫ 화면 기반 | Vite + React + TS + React Router, Bootstrap Sass 자체 테마, API 클라이언트(타입 정의), 레이아웃·내비·출처 표기, 로그인·가입 화면, RequireAuth | `npm run build`·`tsc` 오류 없음, 가입→로그인→로그아웃이 브라우저에서 동작 | Playwright로 가입·로그인 흐름, 캡처 |
