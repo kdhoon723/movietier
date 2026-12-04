@@ -326,7 +326,7 @@ sequenceDiagram
     S->>T: findAllScores()  전체 (user, movie, score)
     S->>M: 사용자별 평균 μ, 보정 점수 d
     S->>M: 나와 각 사용자 유사도(공통 5편 이상), 축소 sim′
-    S->>M: 내가 안 매긴 영화마다 이웃(sim′>0.1, 최대 20) 예측 p
+    S->>M: 내가 안 매긴 영화마다 이웃(sim′>0.1, 최대 20) 예측 p = μ + 가중평균 × n/(n+3)
     S->>S: 이웃 2명 이상만, p 내림차순, A 이상 30편(BR-20~22)
     S->>V: 영화 정보·평균 티어 조회
     S->>S: 상위 12편 OTT 캐시 확인·갱신(ExternalInfoService)

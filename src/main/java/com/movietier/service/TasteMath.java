@@ -12,7 +12,9 @@ import java.util.Map;
  * 2. 보정 점수    d(u,i) = r(u,i) − μ(u)
  * 3. 유사도       sim(u,v) = Σ d(u,i)·d(v,i) / (√Σ d(u,i)² · √Σ d(v,i)²),  i = 둘 다 평가한 영화(5편 이상일 때만)
  * 4. 축소         sim′ = sim × min(공통 편수, 20) / 20
- * 5. 예상 점수    p(u,i) = μ(u) + Σ sim′·d(v,i) / Σ sim′,  v = i를 평가했고 sim′ > 0.1인 사용자 중 상위 20명(2명 이상일 때만)
+ * 5. 예상 점수    p(u,i) = μ(u) + (Σ sim′·d(v,i) / Σ sim′) × n / (n + 3)
+ *                v = i를 평가했고 sim′ > 0.1인 사용자 중 상위 20명, n = 그 이웃 수(2명 이상일 때만)
+ *                n/(n+3)은 이웃이 적을수록 예상을 내 평균 쪽으로 당기는 계수(n=2 → 0.4, n=7 → 0.7, n=20 → 0.87)
  * 6. 일치도(%)    round((sim + 1) / 2 × 100)
  */
 public final class TasteMath {
@@ -27,6 +29,8 @@ public final class TasteMath {
     public static final int MAX_NEIGHBORS = 20;
     /** 예상 티어를 내는 최소 이웃 수(BR-17) */
     public static final int MIN_NEIGHBORS = 2;
+    /** 이웃 수 보정 상수 k: 계수 n/(n+k)(BR-16) */
+    public static final int NEIGHBOR_DAMPING = 3;
 
     private TasteMath() {
     }
@@ -92,6 +96,11 @@ public final class TasteMath {
         return new Similarity(dot / (Math.sqrt(normA) * Math.sqrt(normB)), common);
     }
 
+    /** 이웃 수 보정 계수 n/(n+3) */
+    public static double shrinkFactor(int neighborCount) {
+        return (double) neighborCount / (neighborCount + NEIGHBOR_DAMPING);
+    }
+
     /** sim′ = sim × min(common, 20) / 20 */
     public static double shrink(double sim, int common) {
         return sim * Math.min(common, FULL_TRUST_COMMON) / FULL_TRUST_COMMON;
@@ -115,7 +124,8 @@ public final class TasteMath {
     }
 
     /**
-     * 예상 점수 p = μ(u) + Σ sim′·d / Σ sim′. 이웃이 2명 미만이면 null.
+     * 예상 점수 p = μ(u) + (Σ sim′·d / Σ sim′) × n/(n+3). 이웃이 2명 미만이면 null.
+     * 이웃 두세 명의 의견만으로 S가 나오지 않도록, 이웃이 적을수록 내 평균 쪽으로 당긴다.
      * 결과는 1~5로 자른다(BR-16).
      */
     public static Double predict(double myMean, List<Neighbor> neighbors) {
@@ -128,7 +138,8 @@ public final class TasteMath {
             num += n.weight() * n.deviation();
             den += n.weight();
         }
-        double p = myMean + num / den;
+        int n = neighbors.size();
+        double p = myMean + (num / den) * shrinkFactor(n);
         return Math.max(1, Math.min(5, p));
     }
 }

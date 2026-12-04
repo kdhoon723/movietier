@@ -54,11 +54,12 @@ import org.junit.jupiter.api.Test;
  *     일치도 = round((0.782624 + 1) / 2 × 100) = round(89.131) = 89%
  *
  * ⑤ U의 m7 예상: m7을 평가한 A(sim′ 0.239046, d +1), B(sim′ −0.25 → 제외), C(sim′ 0.234787, d −2)
- *     p = μ(U) + (0.239046·(+1) + 0.234787·(−2)) / (0.239046 + 0.234787)
- *       = 3 + (0.239046 − 0.469574) / 0.473833
- *       = 3 + (−0.230528 / 0.473833) = 3 − 0.486517 ≈ 2.5135 → 2.5 이상이라 B 티어
- *     (손계산은 소수 여섯째 자리에서 반올림한 중간값을 써서 반올림 없이 계산한 2.513481과 마지막 자리가 다르다.
- *      테스트 허용 오차 0.0005 안이다)
+ *     이웃 가중 평균 = (0.239046·(+1) + 0.234787·(−2)) / (0.239046 + 0.234787)
+ *                    = (0.239046 − 0.469574) / 0.473833 = −0.230528 / 0.473833 = −0.486517
+ *     이웃 수 보정 계수 = n/(n+3) = 2/(2+3) = 0.4   (이웃 A, C 두 명)
+ *     p = μ(U) + (−0.486517) × 0.4 = 3 − 0.194607 = 2.805393 → 2.5 이상 3.5 미만이라 B 티어
+ *     (보정 전 식이었다면 3 − 0.486517 = 2.513483. 손계산은 소수 여섯째 자리에서 반올림한 중간값을 써서
+ *      반올림 없이 계산한 값과 마지막 자리가 다를 수 있다. 테스트 허용 오차 0.0005 안이다)
  *
  * ⑥ U의 m8 예상: m8을 평가한 사람은 C 한 명 → 이웃 2명 미만이라 예상 불가(null)
  */
@@ -116,7 +117,7 @@ class TasteMathTest {
 
         Double p = TasteMath.predict(3.0, neighbors);
         assertNotNull(p);
-        assertEquals(2.513483, p, EPS);
+        assertEquals(2.805393, p, EPS);
         assertEquals("B", TierScale.tierOfAverage(p));
     }
 
@@ -148,9 +149,24 @@ class TasteMathTest {
     }
 
     @Test
+    void 이웃_수_보정_계수() {
+        assertEquals(0.4, TasteMath.shrinkFactor(2), EPS);
+        assertEquals(0.7, TasteMath.shrinkFactor(7), EPS);
+        assertEquals(20.0 / 23, TasteMath.shrinkFactor(20), EPS);
+    }
+
+    @Test
+    void 이웃이_두_명이면_의견이_40퍼센트만_반영된다() {
+        // 내 평균 3.5, 이웃 두 명 모두 자기 기준보다 +1.5 → 보정 전 5.0(S), 보정 후 3.5 + 1.5×0.4 = 4.1(A)
+        List<Neighbor> two = List.of(new Neighbor(1, 0.3, 1.5), new Neighbor(2, 0.2, 1.5));
+        assertEquals(4.1, TasteMath.predict(3.5, two), EPS);
+        assertEquals("A", TierScale.tierOfAverage(TasteMath.predict(3.5, two)));
+    }
+
+    @Test
     void 예상_점수는_1에서_5_사이로_자른다() {
         List<Neighbor> high = List.of(new Neighbor(1, 0.5, 2.5), new Neighbor(2, 0.5, 2.5));
-        assertEquals(5.0, TasteMath.predict(4.0, high), EPS);
+        assertEquals(5.0, TasteMath.predict(4.5, high), EPS);
         List<Neighbor> low = List.of(new Neighbor(1, 0.5, -3), new Neighbor(2, 0.5, -3));
         assertEquals(1.0, TasteMath.predict(1.5, low), EPS);
     }
