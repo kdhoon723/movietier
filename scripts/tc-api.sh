@@ -294,6 +294,15 @@ check TC-87 "상세 보강 후 감독 있는 영화 95% 이상" "$(sql "SELECT (
 check TC-88 "수집 기록에 요청·신규·갱신·실패 수" "$(sql "SELECT COUNT(*)=SUM(requested_count IS NOT NULL AND inserted_count IS NOT NULL AND updated_count IS NOT NULL AND failed_count IS NOT NULL AND finished_at IS NOT NULL) FROM collect_logs WHERE status<>'RUNNING'")" "$(sql "SELECT CONCAT(COUNT(*), '건, 종류 ', GROUP_CONCAT(DISTINCT job_type)) FROM collect_logs")"
 check TC-89 "시연 데이터: 테스트 사용자 20명, 각 80~200편" "$(sql "SELECT COUNT(*)=20 AND MIN(c)>=80 AND MAX(c)<=200 FROM (SELECT u.id, COUNT(t.movie_id) c FROM users u LEFT JOIN tiers t ON t.user_id=u.id WHERE u.is_demo GROUP BY u.id) x")" "$(sql "SELECT CONCAT(COUNT(*), '명, ', MIN(c), '~', MAX(c), '편') FROM (SELECT u.id, COUNT(t.movie_id) c FROM users u LEFT JOIN tiers t ON t.user_id=u.id WHERE u.is_demo GROUP BY u.id) x")"
 
+TOP60="SELECT movie_id FROM tiers t JOIN users u ON u.id=t.user_id WHERE u.is_demo GROUP BY movie_id ORDER BY COUNT(*) DESC, movie_id LIMIT 60"
+check TC-100 "시연 데이터: 테스트 사용자마다 많이 매긴 상위 60편 중 70%(42편) 이상 평가" "$(sql "SELECT MIN(c)>=42 FROM (SELECT t.user_id, COUNT(*) c FROM tiers t JOIN ($TOP60) top USING(movie_id) JOIN users u ON u.id=t.user_id WHERE u.is_demo GROUP BY t.user_id) x")" "$(sql "SELECT CONCAT(MIN(c), '~', MAX(c), '편, 평균 ', ROUND(AVG(c),1)) FROM (SELECT t.user_id, COUNT(*) c FROM tiers t JOIN ($TOP60) top USING(movie_id) JOIN users u ON u.id=t.user_id WHERE u.is_demo GROUP BY t.user_id) x")"
+
+# 온보딩 첫 묶음: 전체 20편, 한국 영화 10편이 각각 MovieTier 티어 수 내림차순
+signup tc_onb pass1234 '온보딩' "$WORK/onb.jar"
+req GET /api/onboarding/movies "" "$WORK/onb.jar"
+ONB_OK="$(jq '[.items[:20][].tierCount] as $a | [.items[20:][].tierCount] as $b | (.items|length)==30 and $a==($a|sort|reverse) and $b==($b|sort|reverse) and ([.items[20:][].originalLanguage]|all(.=="ko"))' "$WORK/body")"
+check TC-101 "온보딩 첫 묶음이 많이 매긴 순(전체 20 + 한국 10)" "$(is "$ONB_OK" true)" "$(jq -r '"전체 티어 수 " + ([.items[:20][].tierCount]|map(tostring)|join(",")) + " / 한국 " + ([.items[20:][].tierCount]|map(tostring)|join(","))' "$WORK/body")"
+
 # 취향 그룹별 일치도: 각 그룹 첫 사용자의 티어를 그대로 복사한 시험 계정으로 로그인해 사용자 목록의 일치도를 본다
 # (복사본과 다른 사람의 일치도 = 원래 사용자와 다른 사람의 일치도)
 RESULT=""; OKALL=1
