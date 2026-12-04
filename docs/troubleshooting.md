@@ -29,3 +29,10 @@
 - 원인: 다른 사이트의 폼 전송을 막으려고 "본문이 있는 POST/PUT/DELETE는 Content-Type이 application/json이어야 한다"는 검사를 `ApiServlet`에 넣었는데, 본문 유무를 `request.getContentLengthLong() != 0`으로 판단했다. Content-Length 헤더가 없으면 이 값은 0이 아니라 -1이라서, 본문이 없는 요청도 "본문 있음"으로 처리됐다.
 - 해결: `getContentLengthLong() > 0`이거나 `Transfer-Encoding` 헤더가 있을 때만 본문이 있다고 보도록 고쳤다.
 - 확인: 로그아웃 204 → `/api/auth/me`가 `null`, 비로그인 로그아웃은 401, `application/x-www-form-urlencoded` 폼 전송은 여전히 415.
+
+## 5. 시연 데이터 도구 대신 수집 도구가 실행됨 (2026-12-05)
+- 상황: 시연 데이터 생성 도구를 `mvn exec:java -Dexec.mainClass=com.movietier.tool.DemoSeedMain`으로 실행했다.
+- 오류: 시연 데이터가 만들어지지 않고 수집 도구의 안내 문구 `사용법: genres | sample | initial | detail`만 출력됐다.
+- 원인: pom.xml의 exec-maven-plugin `<configuration>`에 `<mainClass>com.movietier.tool.CollectMain</mainClass>`를 직접 적어 두었다. 플러그인 설정에 직접 쓴 값은 명령줄 `-Dexec.mainClass` 속성보다 우선해서, 명령줄 값이 무시됐다.
+- 해결: `<configuration>`의 mainClass를 지우고 `<properties>`에 `<exec.mainClass>com.movietier.tool.CollectMain</exec.mainClass>`를 기본값으로 두었다. 속성 기본값은 명령줄 `-D` 값으로 덮어쓸 수 있다.
+- 확인: `-Dexec.mainClass=...DemoSeedMain`은 테스트 사용자 20명을 만들었고, 옵션 없이 `mvn exec:java`를 실행하면 여전히 수집 도구가 실행됐다.

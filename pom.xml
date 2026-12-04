@@ -15,6 +15,8 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <!-- mvn exec:java 기본 실행 클래스. -Dexec.mainClass=... 로 바꿀 수 있다 -->
+        <exec.mainClass>com.movietier.tool.CollectMain</exec.mainClass>
     </properties>
 
     <dependencies>
@@ -103,14 +105,11 @@
                 </configuration>
             </plugin>
 
-            <!-- 명령줄 도구 실행(초기 수집 등): mvn exec:java -Dexec.args=initial -->
+            <!-- 명령줄 도구 실행: mvn exec:java -Dexec.args=initial (시연 데이터는 -Dexec.mainClass=com.movietier.tool.DemoSeedMain) -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
-                <configuration>
-                    <mainClass>com.movietier.tool.CollectMain</mainClass>
-                </configuration>
             </plugin>
         </plugins>
     </build>

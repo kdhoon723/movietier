@@ -4,6 +4,7 @@ package com.movietier.dao;
 import com.movietier.model.Genre;
 import com.movietier.model.LanguageCount;
 import com.movietier.model.MovieDetail;
+import com.movietier.model.MovieFeatures;
 import com.movietier.model.MovieSearch;
 import com.movietier.model.MovieSummary;
 import com.movietier.model.PageResult;
@@ -360,6 +361,39 @@ public class MovieDAO {
             while (rs.next()) {
                 String code = rs.getString(1);
                 list.add(new LanguageCount(code, languageName(code), rs.getInt(2)));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * 투표 수가 많은(널리 본) 개봉 영화의 특징. koreanOnly면 한국어 영화만.
+     * 시연 데이터 생성에 쓴다
+     */
+    public List<MovieFeatures> findFeaturesByVotes(int limit, boolean koreanOnly) throws SQLException {
+        String sql = "SELECT m.id, m.release_year, m.vote_average, m.original_language, "
+            + "GROUP_CONCAT(mg.genre_id) AS genre_ids FROM movies m "
+            + "LEFT JOIN movie_genres mg ON mg.movie_id = m.id "
+            + "WHERE m.release_date <= CURDATE() AND m.poster_path IS NOT NULL "
+            + (koreanOnly ? "AND m.original_language = 'ko' " : "")
+            + "GROUP BY m.id ORDER BY m.vote_count DESC, m.id LIMIT ?";
+        List<MovieFeatures> list = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, limit);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    Set<Integer> genres = new HashSet<>();
+                    String ids = rs.getString("genre_ids");
+                    if (ids != null) {
+                        for (String id : ids.split(",")) {
+                            genres.add(Integer.parseInt(id));
+                        }
+                    }
+                    int year = rs.getInt("release_year");
+                    list.add(new MovieFeatures(rs.getInt("id"), rs.wasNull() ? null : year,
+                        rs.getDouble("vote_average"), rs.getString("original_language"), genres));
+                }
             }
         }
         return list;

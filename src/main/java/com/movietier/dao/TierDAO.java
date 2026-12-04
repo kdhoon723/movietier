@@ -175,4 +175,44 @@ public class TierDAO {
         }
         return ids;
     }
+
+    /** 전체 티어(userId → movieId → score). 예상 티어·추천 계산에 쓴다 */
+    public Map<Integer, Map<Integer, Integer>> findAllScores() throws SQLException {
+        Map<Integer, Map<Integer, Integer>> byUser = new HashMap<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement("SELECT user_id, movie_id, score FROM tiers");
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                byUser.computeIfAbsent(rs.getInt(1), k -> new HashMap<>()).put(rs.getInt(2), rs.getInt(3));
+            }
+        }
+        return byUser;
+    }
+
+    /** 한 사용자의 티어를 모두 지우고 새로 넣는다(시연 데이터 재생성용, 한 트랜잭션) */
+    public void replaceAll(int userId, Map<Integer, Integer> scores) throws SQLException {
+        try (Connection conn = DBUtil.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement del = conn.prepareStatement("DELETE FROM tiers WHERE user_id = ?")) {
+                    del.setInt(1, userId);
+                    del.executeUpdate();
+                }
+                try (PreparedStatement ins = conn.prepareStatement(
+                        "INSERT INTO tiers (user_id, movie_id, score) VALUES (?, ?, ?)")) {
+                    for (Map.Entry<Integer, Integer> e : scores.entrySet()) {
+                        ins.setInt(1, userId);
+                        ins.setInt(2, e.getKey());
+                        ins.setInt(3, e.getValue());
+                        ins.addBatch();
+                    }
+                    ins.executeBatch();
+                }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
 }
