@@ -36,3 +36,10 @@
 - 원인: pom.xml의 exec-maven-plugin `<configuration>`에 `<mainClass>com.movietier.tool.CollectMain</mainClass>`를 직접 적어 두었다. 플러그인 설정에 직접 쓴 값은 명령줄 `-Dexec.mainClass` 속성보다 우선해서, 명령줄 값이 무시됐다.
 - 해결: `<configuration>`의 mainClass를 지우고 `<properties>`에 `<exec.mainClass>com.movietier.tool.CollectMain</exec.mainClass>`를 기본값으로 두었다. 속성 기본값은 명령줄 `-D` 값으로 덮어쓸 수 있다.
 - 확인: `-Dexec.mainClass=...DemoSeedMain`은 테스트 사용자 20명을 만들었고, 옵션 없이 `mvn exec:java`를 실행하면 여전히 수집 도구가 실행됐다.
+
+## 6. 온보딩에서 A칸에 놓은 포스터가 S칸에 저장됨 (2026-12-05)
+- 상황: 온보딩 티어 보드에서 "아직 안 매긴 영화" 포스터를 마우스로 끌어 A칸 가운데에 놓았다(Playwright로 확인).
+- 오류: 오류 메시지는 없었고 진행도도 1 늘었지만, `/api/me/tiers`를 보니 영화가 A가 아니라 S칸에 저장돼 있었다. 다시 해도 매번 S칸으로 들어갔다.
+- 원인: dnd-kit의 기본 충돌 판정(`rectIntersection`)은 끌고 있는 포스터 사각형과 각 칸이 겹친 넓이로 놓을 칸을 고른다. 포스터는 작고 티어 칸은 가로로 길어서, 놓는 순간 포인터 위치와 다른 칸(맨 위 S칸)이 고른 결과로 나왔다.
+- 해결: 포인터(마우스·손가락)가 들어가 있는 칸을 먼저 고르는 `pointerWithin`을 쓰고, 포인터가 없는 키보드 끌기에서만 겹친 넓이 판정을 쓰도록 `tierCollision`을 만들어 `DndContext`에 넘겼다(`frontend/src/components/TierDnd.tsx`).
+- 확인: 풀 → A, 새로고침 후 A칸 유지, A → C, C → "안 봤어요"(티어 삭제)가 모두 서버 값과 일치했다. 412px 터치 끌기(S → D)도 D칸에 저장됐다.
