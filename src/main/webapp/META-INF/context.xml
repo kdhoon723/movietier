@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 20241476-김도훈-(2026-12-05) -->
+<!--
+    앞단 프록시(Cloudflare 터널)가 붙여 주는 X-Forwarded-Proto·X-Forwarded-For를 요청에 반영한다.
+    https로 들어온 요청은 request.isSecure()가 true가 되어 세션 쿠키에 Secure가 붙고,
+    리다이렉트 주소도 https로 만들어진다.
+    헤더는 내부 주소(127.x, 10.x, 172.16~31.x, 192.168.x 등 RemoteIpValve 기본값)에서 온 요청일 때만 믿는다.
+-->
+<Context>
+    <Valve className="org.apache.catalina.valves.RemoteIpValve"
+           remoteIpHeader="X-Forwarded-For"
+           protocolHeader="X-Forwarded-Proto"
+           protocolHeaderHttpsValue="https" />
+</Context>

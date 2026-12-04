@@ -49,5 +49,32 @@ npm run dev        # http://127.0.0.1:5174/ , /api·/admin 요청은 Tomcat(1848
 npm run typecheck  # TypeScript 검사
 ```
 
+## 테스트
+```bash
+mvn test                 # JUnit(점수 계산, TMDB 재시도 규칙, 파싱 등)
+scripts/tc-api.sh        # API 테스트 케이스(curl). 개발 Tomcat 실행·시연 데이터 적재 상태에서
+scripts/tc-env.sh        # 키 없음·잘못된 키·DB 연결 실패·캐시 테스트(설정을 바꿔 개발 Tomcat을 다시 시작한 뒤 원래대로 되돌림)
+```
+테스트 케이스는 [docs/test-cases.md](docs/test-cases.md), 결과는 [docs/test-results.md](docs/test-results.md)에 있습니다.
+
+## 운영 배포
+운영 Tomcat은 `172.17.0.1:8795`(shutdown 8796)에만 열고, 앞단의 Cloudflare 터널이 https://movietier.kdhoon.me 요청을 이 주소로 넘깁니다. CATALINA_BASE는 `~/.local/share/movietier/tomcat`, 설정 파일은 `MOVIETIER_ENV=/home/kdhoon/credentials/movietier/movietier.env`입니다.
+
+```bash
+# 1. 빌드(React 빌드 포함)
+mvn package
+# 2. CATALINA_BASE 만들기 + WAR 배포 + systemd 사용자 유닛 설치(deploy/movietier.service)
+scripts/prod-setup.sh
+# 3. 서비스 시작(부팅 때 자동 시작은 loginctl enable-linger 상태여야 한다)
+systemctl --user enable --now movietier
+# 4. 확인
+curl http://172.17.0.1:8795/api/health
+journalctl --user -u movietier -n 50
+# 5. Cloudflare 터널에서 movietier.kdhoon.me → http://172.17.0.1:8795 로 연결한 뒤
+curl -sI https://movietier.kdhoon.me/
+```
+- 다시 배포: `mvn package && scripts/prod-setup.sh deploy && systemctl --user restart movietier`
+- https: 터널이 보내는 `X-Forwarded-Proto: https`를 `src/main/webapp/META-INF/context.xml`의 RemoteIpValve가 반영해 세션 쿠키에 `Secure`가 붙습니다. 이 헤더는 내부 주소(127.x, 10.x, 172.16~31.x, 192.168.x)에서 온 요청일 때만 믿습니다.
+
 ## 출처
 This product uses the TMDB API but is not endorsed or certified by TMDB.
