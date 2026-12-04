@@ -212,5 +212,5 @@
 | TC-95 | NFR-07, AC-N07 | 시연 데이터 | 탐색 3종·추천 2종 각 5회 curl -w | - | 탐색 1초, 추천 2초 안 | API |
 | TC-98 | NFR-01, AC-N01 | target, node_modules, dist 없음 | mvn package | - | 성공, WAR에 index.html·assets/app.css·context.xml 포함 | 도구 |
 | UI-37 | AC-N01 | WAR 배포 | /movies/603 새로고침 | - | React 화면이 열림 | 화면 |
-| TC-J3 | NFR-10 외 | - | AuthServiceTest, MdbListParsingTest, TmdbParsingTest, CollectServiceTest, AppConfigTest, SpaFallbackFilterTest | - | 아이디·비밀번호 규칙, 외부 응답 파싱·캐시 기간, 수집 상태 규칙(BR-47), 설정 파일 읽기, React 경로 판별 | JUnit |
+| TC-J3 | NFR-10 외 | - | AuthServiceTest, MdbListParsingTest, TmdbParsingTest, CollectServiceTest, AppConfigTest, SpaFallbackFilterTest, MovieDAOTest | - | 아이디·비밀번호 규칙, 외부 응답 파싱·캐시 기간, 수집 상태 규칙(BR-47), 설정 파일 읽기, React 경로 판별, 언어 코드의 한국어 이름(cn → 광둥어, 모르는 코드 → "기타(코드)") | JUnit |
 | TC-99 | 배포 | .run 아래 임시 경로 | scripts/prod-setup.sh를 임시 경로·개발 포트로 실행하고 catalina.sh run | - | server.xml 주소·포트 치환, ROOT.war 배포, SIGTERM 정상 종료 | 도구 |

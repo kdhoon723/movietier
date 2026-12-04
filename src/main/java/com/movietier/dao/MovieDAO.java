@@ -497,13 +497,20 @@ public class MovieDAO {
         return s;
     }
 
-    /** 언어 코드의 한국어 이름(ko → 한국어). 모르는 코드는 코드 그대로 */
+    /** TMDB가 쓰는 비표준 언어 코드(Java Locale이 모르는 것) */
+    private static final Map<String, String> TMDB_LANGUAGES = Map.of("cn", "광둥어");
+
+    /** 언어 코드의 한국어 이름(ko → 한국어). 이름을 모르는 코드는 "기타(코드)" */
     static String languageName(String code) {
         if (code == null || code.equals("xx")) {
             return "언어 없음";
         }
+        String known = TMDB_LANGUAGES.get(code);
+        if (known != null) {
+            return known;
+        }
         String name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.KOREAN);
-        return (name == null || name.isBlank() || name.equals(code)) ? code : name;
+        return (name == null || name.isBlank() || name.equals(code)) ? "기타(" + code + ")" : name;
     }
 
     /** LIKE 검색어의 %, _ 를 글자 그대로 찾도록 이스케이프 */

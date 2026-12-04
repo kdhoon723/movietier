@@ -18,9 +18,11 @@
 | 도구 | 4 | 4 | 0 |
 | 합계 | 128 | 128 | 0 |
 
-JUnit TC 3개는 테스트 메서드 32개를 묶은 것이다(TasteMathTest 13, TmdbRetryTest 6, 나머지 13).
+JUnit TC 3개는 테스트 메서드 36개를 묶은 것이다(TasteMathTest 13, TmdbRetryTest 6, 나머지 17).
 
 온보딩 정렬과 시연 데이터 규칙을 바꾼 뒤(review-notes.md 2번) `mvn test`(32개)와 `scripts/tc-api.sh`(70개, 새 TC-100·101 포함)를 다시 돌려 모두 통과했다. 시연 데이터가 바뀌었으므로 시연 데이터 TC(TC-86, TC-89, TC-100)는 바뀐 뒤 값을 적었다. 그 전에 실행한 화면 TC(UI-01~37)의 수치(일치도, 추천 편수 등)는 바뀌기 전 데이터 기준이다. UI-08은 비슷한 사용자가 없을 때의 대체 화면(EX-E12) 확인이고, 이 화면은 지금도 같은 조건(아무도 안 매긴 영화만 매긴 경우, TC-58)에서 나온다.
+
+보고서 화면을 찍다가 탐색 화면 언어 드롭다운에 "cn (11)"처럼 코드가 그대로 보이는 것을 찾았다. cn은 TMDB가 광둥어에 쓰는 코드로 Java Locale이 이름을 모른다. `MovieDAO.languageName`에 TMDB 전용 코드(cn → 광둥어)를 두고, 그래도 이름이 없는 코드는 "기타(코드)"로 보이게 고쳤다. `MovieDAOTest` 4개를 더해 `mvn test` 36개가 모두 통과했고, 개발 서버에서 `/api/languages` 33개 모두 코드가 아닌 이름으로 나오고 탐색 드롭다운에 "광둥어 (11)"이 보이는 것, `lang=cn` 필터 결과 11편을 확인했다.
 
 ## 실패했다가 고친 TC
 
@@ -244,5 +246,5 @@ JUnit TC 3개는 테스트 메서드 32개를 묶은 것이다(TasteMathTest 13,
 | TC-95 | 통과 | 탐색 평균순 0.007807s, 필터 0.004743s, 제목 0.006495s / 추천 0.014134s, OTT 필터 추천 0.017271s (영화 3682편, 티어 2885건) |
 | TC-98 | 통과 | target·node_modules·dist를 지우고 mvn package exit 0(11초), JUnit 32개 통과, WAR 11.3MB에 index.html·assets/app.css·META-INF/context.xml·ApiNotFoundServlet 포함 |
 | UI-37 | 통과 | 새로고침 후 제목 "매트릭스" |
-| TC-J3 | 통과 | 나머지 6개 클래스 13개 통과. 전체 JUnit 32개, 실패 0 |
+| TC-J3 | 통과 | 나머지 7개 클래스 17개 통과. 전체 JUnit 36개, 실패 0 (MovieDAOTest 4개는 아래 언어 이름 수정 때 추가) |
 | TC-99 | 통과 | server.xml에 address="172.17.0.1" port="8795", shutdown 8796 치환 확인. 개발 포트로 바꿔 실행하니 /api/health 200, /movies/603 200, https 헤더 로그인 쿠키에 Secure, SIGTERM 4초 안 정상 종료 |
