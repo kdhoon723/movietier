@@ -278,8 +278,8 @@ erDiagram
 | M5 | GET | /api/languages | 없음(DB에 있는 언어와 편수) | 200 `[{"code":"ko","name":"한국어","count":812}, …]` | 아니오 |
 | M7 | GET | /api/providers | 없음(DB에 저장된 국내 정액제 OTT와 제공 영화 수) | 200 `[{"id":8,"name":"넷플릭스","logoPath":"/n.jpg","movieCount":640}, …]` | 아니오 |
 | M6 | GET | /api/search/tmdb | `q`, `type`(`movie`,`person`) | 200 `{"items":[{"id":1234,"title":"…","year":2001,"posterPath":"…","inDb":false}]}` (inDb=true인 영화는 제외) | 아니오 |
-| T1 | PUT | /api/tiers/{movieId} | `{"tier":"A"}` | 200 `{"movieId":496243,"tier":"A","score":4,"tierCount":12,"movieStats":{…}}` | 예 |
-| T2 | DELETE | /api/tiers/{movieId} | 없음 | 204 | 예 |
+| T1 | PUT | /api/tiers/{movieId} | `{"tier":"A"}` | 200 `{"movieId":496243,"tier":"A","score":4,"myTierCount":12,"movieStats":{…}}` | 예 |
+| T2 | DELETE | /api/tiers/{movieId} | 없음 | 200 `{"movieId":496243,"myTierCount":11,"movieStats":{…}}` (화면이 분포를 바로 갱신하도록 통계를 함께 돌려준다) | 예 |
 | T3 | GET | /api/me/tiers | `genre`, `yearFrom`, `yearTo` | 200 `{"user":{…},"tiers":{"S":[영화…],"A":[…],"B":[],"C":[],"D":[]},"count":42}` | 예 |
 | T4 | GET | /api/onboarding/movies | `exclude`(이번 화면에서 "안 봤어요"로 넘긴 id 목록, 쉼표 구분) | 200 `{"items":[영화 30편],"myTierCount":4,"goal":10}` | 예 |
 | R1 | GET | /api/recommendations | `genre`, `providers`(OTT 제공처 id 쉼표 구분, FR-47) | 200 `{"locked":false,"widened":false,"items":[{"movie":{…},"prediction":{"score":4.6,"tier":"S","neighborCount":5},"avgTier":"A","providers":{"status":"OK","items":[…]}}]}`. 10편 미만이면 `{"locked":true,"myTierCount":4,"goal":10}` | 예 |

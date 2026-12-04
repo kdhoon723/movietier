@@ -43,6 +43,10 @@ public abstract class ApiServlet extends HttpServlet {
         throw methodNotAllowed();
     }
 
+    protected static ApiException methodNotAllowedError() {
+        return methodNotAllowed();
+    }
+
     private static ApiException methodNotAllowed() {
         return new ApiException(405, "METHOD_NOT_ALLOWED", "허용되지 않은 요청 방식이에요");
     }
