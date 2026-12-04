@@ -16,6 +16,7 @@ import java.util.Map;
  *   genres  장르 목록 저장
  *   sample  인기 영화 1페이지를 받아 파싱 결과 출력(연동 확인용)
  *   initial 초기 목록 수집(인기·평점 상위·한국 영화·트렌딩)
+ *   detail  상세를 아직 받지 않은 영화의 감독·출연·국내 OTT·IMDb ID 보강
  */
 public class CollectMain {
 
@@ -37,8 +38,9 @@ public class CollectMain {
                 }
             }
             case "initial" -> print(new CollectService().collectInitialList(null));
+            case "detail" -> print(new CollectService().collectDetails(null));
             default -> {
-                System.out.println("사용법: genres | sample | initial");
+                System.out.println("사용법: genres | sample | initial | detail");
                 System.exit(1);
             }
         }

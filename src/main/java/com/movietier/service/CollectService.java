@@ -4,17 +4,26 @@ package com.movietier.service;
 import com.movietier.dao.CollectLogDAO;
 import com.movietier.dao.GenreDAO;
 import com.movietier.dao.MovieDAO;
+import com.movietier.dao.PersonDAO;
+import com.movietier.dao.WatchProviderDAO;
 import com.movietier.model.tmdb.TmdbMovie;
+import com.movietier.model.tmdb.TmdbMovieDetail;
 import com.movietier.model.tmdb.TmdbPage;
+import com.movietier.model.tmdb.TmdbWatchProviders;
 import com.movietier.service.TmdbApiService.TmdbException;
 import com.movietier.util.DBUtil;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 /**
@@ -28,6 +37,10 @@ public class CollectService {
     private final MovieDAO movieDAO = new MovieDAO();
     private final GenreDAO genreDAO = new GenreDAO();
     private final CollectLogDAO logDAO = new CollectLogDAO();
+    private final PersonDAO personDAO = new PersonDAO();
+    private final WatchProviderDAO providerDAO = new WatchProviderDAO();
+
+    private static final int DETAIL_THREADS = 4;
 
     /** 수집할 목록 하나: 이름, 최대 페이지 수, 페이지 받는 방법 */
     private record Source(String name, int maxPages, PageFetcher fetcher) {
@@ -134,6 +147,90 @@ public class CollectService {
             + (errors.isEmpty() ? "" : " | 오류: " + String.join("; ", errors));
         logDAO.finish(logId, status, requested, inserted, updated, failed, message);
         return new Result(logId, status, requested, inserted, updated, failed, message);
+    }
+
+    /**
+     * 상세 보강(BR-44): 상세를 아직 받지 않은 영화마다 movie/{id}?append_to_response=credits,watch/providers를 받아
+     * 러닝타임·IMDb ID·장르, 감독·주요 출연, 국내 정액제 OTT를 영화 하나당 한 트랜잭션으로 저장한다.
+     * TMDB 응답을 기다리는 시간이 대부분이라 4개 스레드로 나눠 받고, 요청 속도는 TmdbApiService가 조절한다.
+     */
+    public Result collectDetails(Integer triggeredBy) throws SQLException {
+        long logId = logDAO.startIfIdle("DETAIL", triggeredBy);
+        if (logId < 0) {
+            return new Result(-1, "BUSY", 0, 0, 0, 0, "이미 수집이 진행 중이에요");
+        }
+        List<Integer> ids;
+        try {
+            ids = movieDAO.findIdsWithoutDetail();
+        } catch (SQLException e) {
+            logDAO.finish(logId, "FAILED", 0, 0, 0, 1, "DB 오류: " + e.getMessage());
+            throw e;
+        }
+
+        AtomicInteger done = new AtomicInteger();
+        AtomicInteger failed = new AtomicInteger();
+        AtomicInteger noDirector = new AtomicInteger();
+        List<String> errors = Collections.synchronizedList(new ArrayList<>());
+        ExecutorService pool = Executors.newFixedThreadPool(DETAIL_THREADS);
+        try {
+            for (int id : ids) {
+                pool.submit(() -> {
+                    try {
+                        if (saveDetail(id) == 0) {
+                            noDirector.incrementAndGet();
+                        }
+                    } catch (TmdbException | SQLException | RuntimeException e) {
+                        failed.incrementAndGet();
+                        if (errors.size() < 5) {
+                            errors.add("영화 " + id + ": " + e.getMessage());
+                        }
+                    }
+                    int n = done.incrementAndGet();
+                    if (n % 500 == 0) {
+                        LOG.info("상세 보강 " + n + "/" + ids.size());
+                    }
+                });
+            }
+        } finally {
+            pool.shutdown();
+        }
+        try {
+            if (!pool.awaitTermination(2, TimeUnit.HOURS)) {
+                pool.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            pool.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+
+        int requested = ids.size();
+        int fail = failed.get();
+        int ok = done.get() - fail;
+        String status = statusOf(fail, ok);
+        String message = "상세 " + ok + "편 보강, 감독 정보 없음 " + noDirector.get() + "편"
+            + (errors.isEmpty() ? "" : " | 오류: " + String.join("; ", errors));
+        logDAO.finish(logId, status, requested, 0, ok, fail, message);
+        return new Result(logId, status, requested, 0, ok, fail, message);
+    }
+
+    /** 영화 한 편의 상세를 받아 저장한다. 저장한 감독 수를 돌려준다 */
+    public int saveDetail(int movieId) throws TmdbException, SQLException {
+        TmdbMovieDetail detail = tmdb.movieDetail(movieId);
+        try (Connection conn = DBUtil.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                movieDAO.updateDetail(conn, detail);
+                int directors = personDAO.replaceCredits(conn, movieId, detail.getCredits());
+                List<TmdbWatchProviders.Provider> kr = detail.getWatchProviders() == null
+                    ? List.of() : detail.getWatchProviders().koreaFlatrate();
+                providerDAO.replaceKoreaFlatrate(conn, movieId, kr);
+                conn.commit();
+                return directors;
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
     }
 
     /** BR-47: 실패 0이면 SUCCESS, 성공한 요청이 하나도 없으면 FAILED, 그 밖은 PARTIAL */
