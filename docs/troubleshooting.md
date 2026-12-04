@@ -1,0 +1,31 @@
+# 개발 중 겪은 오류와 해결
+
+실제로 겪은 오류만 날짜순으로 적는다. 형식: 상황 → 오류 메시지 → 원인 → 해결 → 확인.
+
+## 1. 설계 문서의 Mermaid 다이어그램 렌더링 확인 실패 (2026-12-05)
+- 상황: design.md의 Mermaid 다이어그램이 제대로 그려지는지 mermaid-cli(`npx @mermaid-js/mermaid-cli`)로 SVG를 만들어 확인했다.
+- 오류: `Failed to launch the browser process ... No usable sandbox!`
+- 원인: mermaid-cli가 내부에서 쓰는 Chromium이 서버(Ubuntu)의 사용자 네임스페이스 제한 때문에 샌드박스를 만들지 못했다. 다이어그램 문법 문제가 아니었다.
+- 해결: puppeteer 설정 파일 `{"args":["--no-sandbox"]}`을 `-p` 옵션으로 넘겨 다시 실행했다.
+- 확인: 다이어그램 4개 모두 SVG로 그려졌고, 출력에 "Syntax error"가 없었다.
+
+## 2. 설정 파일을 셸에서 읽을 때 문법 오류 (2026-12-05)
+- 상황: DB 접속 정보를 셸 환경변수로 쓰려고 설정 파일(movietier.env)을 `. movietier.env`로 읽었다.
+- 오류: `movietier.env:3: parse error near '&'`
+- 원인: `DB_URL=jdbc:mysql://...?serverTimezone=Asia/Seoul&characterEncoding=UTF-8` 값에 `&`가 따옴표 없이 들어 있어, 셸이 이를 백그라운드 실행 기호로 해석했다.
+- 해결: 설정 파일을 셸 코드로 실행하지 않기로 했다. Java의 `AppConfig`는 줄마다 첫 번째 `=`를 기준으로 키와 값을 나누어 직접 파싱하고(값 안의 `&`, `=`는 그대로 유지), 셸 도구도 `while IFS='=' read -r k v` 방식으로 읽는다.
+- 확인: `AppConfigTest`에서 `DB_URL=jdbc:mysql://h:1/db?x=1&y=2`가 그대로 읽히는지 검사해 통과했고, `/api/health`가 `{"db":"ok"}`를 돌려줬다.
+
+## 3. 개발용 Tomcat 설정 복사 실패 (2026-12-05)
+- 상황: Tomcat 설치본을 고치지 않으려고 `.run/tomcat`에 CATALINA_BASE를 만들며 설치본의 conf 파일을 복사했다.
+- 오류: `cp: cannot stat '.../tomcat11/conf/catalina.policy': No such file or directory`
+- 원인: 보안 관리자(Security Manager) 정책 파일 catalina.policy를 Tomcat 11에서는 배포하지 않는다(Tomcat 11은 Java Security Manager를 지원하지 않는다). 예전 버전 기준으로 복사 목록을 적은 것이 문제였다.
+- 해결: `scripts/dev-tomcat.sh`의 복사 목록에서 catalina.policy를 뺐다.
+- 확인: setup → deploy → start 후 `curl http://127.0.0.1:18480/api/health`가 200을 돌려줬다.
+
+## 4. 본문 없는 로그아웃 요청이 415로 막힘 (2026-12-05)
+- 상황: 회원 API를 curl로 확인하던 중 `curl -X POST /api/auth/logout`(본문 없음)을 보냈다.
+- 오류: HTTP 415 `{"error":{"code":"UNSUPPORTED_MEDIA_TYPE","message":"요청 형식은 application/json 이어야 해요"}}`, 로그아웃이 되지 않아 다음 `/api/auth/me`가 여전히 사용자 정보를 돌려줬다.
+- 원인: 다른 사이트의 폼 전송을 막으려고 "본문이 있는 POST/PUT/DELETE는 Content-Type이 application/json이어야 한다"는 검사를 `ApiServlet`에 넣었는데, 본문 유무를 `request.getContentLengthLong() != 0`으로 판단했다. Content-Length 헤더가 없으면 이 값은 0이 아니라 -1이라서, 본문이 없는 요청도 "본문 있음"으로 처리됐다.
+- 해결: `getContentLengthLong() > 0`이거나 `Transfer-Encoding` 헤더가 있을 때만 본문이 있다고 보도록 고쳤다.
+- 확인: 로그아웃 204 → `/api/auth/me`가 `null`, 비로그인 로그아웃은 401, `application/x-www-form-urlencoded` 폼 전송은 여전히 415.

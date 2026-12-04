@@ -1,0 +1,176 @@
+{
+ "title": "Parasite",
+ "year": 2019,
+ "released": "2019-05-30",
+ "released_digital": "2019-08-06",
+ "description": "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.",
+ "tagline": "Act like you own the place.",
+ "runtime": 133,
+ "budget": 11363000,
+ "revenue": 257591776,
+ "score": 91,
+ "score_average": 91,
+ "ids": {
+  "imdb": "tt6751668",
+  "trakt": 343180,
+  "tmdb": 496243,
+  "tvdb": 41517,
+  "mal": null,
+  "mdblist": "1e3k"
+ },
+ "type": "movie",
+ "updated": "2026-11-29T16:28:19.000Z",
+ "ratings": [
+  {
+   "source": "imdb",
+   "value": 8.5,
+   "score": 85,
+   "votes": 1212328,
+   "url": 202
+  },
+  {
+   "source": "metacritic",
+   "value": 97,
+   "score": 97,
+   "votes": 56,
+   "url": "/parasite"
+  },
+  {
+   "source": "metacriticuser",
+   "value": 8.8,
+   "score": 88.0,
+   "votes": 2448,
+   "url": null
+  },
+  {
+   "source": "trakt",
+   "value": 87,
+   "score": 87,
+   "votes": 56390,
+   "url": null
+  },
+  {
+   "source": "tomatoes",
+   "value": 99,
+   "score": 99,
+   "votes": 483,
+   "url": "/m/parasite_2019",
+   "fresh": 1
+  },
+  {
+   "source": "popcorn",
+   "value": 90,
+   "score": 90,
+   "votes": 5000,
+   "url": "/m/parasite_2019"
+  },
+  {
+   "source": "tmdb",
+   "value": 84,
+   "score": 84,
+   "votes": 21828,
+   "url": null
+  },
+  {
+   "source": "letterboxd",
+   "value": 4.5,
+   "score": 90,
+   "votes": 6075391,
+   "url": "/film/parasite-2019/"
+  },
+  {
+   "source": "rogerebert",
+   "value": 4.0,
+   "score": null,
+   "votes": null,
+   "url": "parasite-movie-review-2019"
+  },
+  {
+   "source": "myanimelist",
+   "value": null,
+   "score": null,
+   "votes": null,
+   "url": null
+  }
+ ],
+ "genres": [
+  {
+   "id": 3,
+   "title": "Comedy"
+  },
+  {
+   "id": 6,
+   "title": "Drama"
+  },
+  {
+   "id": 21,
+   "title": "Thriller"
+  }
+ ],
+ "streams": [
+  {
+   "id": 6,
+   "name": "Hulu"
+  },
+  {
+   "id": 14,
+   "name": "Kanopy"
+  }
+ ],
+ "watch_providers": [
+  {
+   "id": 2,
+   "name": "Apple TV Store"
+  },
+  {
+   "id": 3,
+   "name": "Google Play Movies"
+  },
+  {
+   "id": 7,
+   "name": "Fandango At Home"
+  },
+  {
+   "id": 10,
+   "name": "Amazon Video"
+  },
+  {
+   "id": 191,
+   "name": "Kanopy"
+  },
+  {
+   "id": 192,
+   "name": "YouTube"
+  },
+  {
+   "id": 331,
+   "name": "FlixFling"
+  }
+ ],
+ "production_companies": [
+  {
+   "id": 4399,
+   "name": "Barunson E&A"
+  }
+ ],
+ "language": "ko",
+ "spoken_language": "ko",
+ "country": "KR",
+ "certification": "MA 15+",
+ "commonsense": true,
+ "age_rating": 16,
+ "commonsense_media": {
+  "common_sense": 16,
+  "common_sense_selection": false,
+  "parental_source": 1,
+  "parental_violence": 4,
+  "parental_nudity": 3,
+  "parental_language": 4,
+  "parental_drinking": 3
+ },
+ "awards": "Won: Best Motion Picture of the Year (Oscars, 2020). Plus 3 more Oscars, 2 Oscar nominations, 4 wins & 5 nominations.",
+ "status": "Released",
+ "trailer": "https://www.youtube.com/watch?v=bM9QabAojCg",
+ "poster": "https://image.tmdb.org/t/p/original/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+ "backdrop": "https://image.tmdb.org/t/p/w1920_and_h800_multi_faces/hiKmpZMGZsrkA3cdce8a7Dpos1j.jpg"
+}

@@ -2,6 +2,7 @@
 package com.movietier.controller;
 
 import com.google.gson.JsonParseException;
+import com.movietier.model.User;
 import com.movietier.util.ApiException;
 import com.movietier.util.JsonUtil;
 
@@ -9,6 +10,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -17,9 +19,48 @@ import java.util.Map;
 
 /**
  * JSON API Servlet의 공통 부모.
- * 오류를 {"error":{"code","message"}} 형식으로 바꾸고, JSON 읽기·쓰기 도구를 제공한다.
+ * 하위 Servlet은 handleGet/handlePost/handlePut/handleDelete만 구현한다.
+ * 여기서 예외를 {"error":{"code","message"}} 형식으로 바꾸고(NFR-09), 로그인 확인과 JSON 읽기·쓰기 도구를 제공한다.
  */
 public abstract class ApiServlet extends HttpServlet {
+
+    /** 세션에 저장하는 로그인 사용자 속성 이름 */
+    public static final String LOGIN_USER = "loginUser";
+
+    protected void handleGet(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        throw methodNotAllowed();
+    }
+
+    protected void handlePost(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        throw methodNotAllowed();
+    }
+
+    protected void handlePut(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        throw methodNotAllowed();
+    }
+
+    protected void handleDelete(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        throw methodNotAllowed();
+    }
+
+    private static ApiException methodNotAllowed() {
+        return new ApiException(405, "METHOD_NOT_ALLOWED", "허용되지 않은 요청 방식이에요");
+    }
+
+    /** 로그인 사용자. 없으면 null */
+    protected User currentUser(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session == null ? null : (User) session.getAttribute(LOGIN_USER);
+    }
+
+    /** 로그인 사용자. 없으면 401(EX-E04) */
+    protected User requireUser(HttpServletRequest request) {
+        User user = currentUser(request);
+        if (user == null) {
+            throw ApiException.loginRequired();
+        }
+        return user;
+    }
 
     @Override
     protected void service(HttpServletRequest request, HttpServletResponse response)
@@ -27,15 +68,23 @@ public abstract class ApiServlet extends HttpServlet {
         try {
             String method = request.getMethod();
             // 상태를 바꾸는 요청은 JSON 본문만 받아 다른 사이트의 폼 전송을 막는다(NFR-05)
-            if (!"GET".equals(method) && !"HEAD".equals(method) && !"OPTIONS".equals(method)
-                    && request.getContentLengthLong() != 0) {
+            // 본문 유무는 Content-Length(없으면 -1)와 Transfer-Encoding으로 판단한다
+            boolean hasBody = request.getContentLengthLong() > 0
+                || request.getHeader("Transfer-Encoding") != null;
+            if (!"GET".equals(method) && !"HEAD".equals(method) && !"OPTIONS".equals(method) && hasBody) {
                 String type = request.getContentType();
                 if (type == null || !type.toLowerCase().startsWith("application/json")) {
                     throw new ApiException(415, "UNSUPPORTED_MEDIA_TYPE",
                         "요청 형식은 application/json 이어야 해요");
                 }
             }
-            super.service(request, response);
+            switch (method) {
+                case "GET" -> handleGet(request, response);
+                case "POST" -> handlePost(request, response);
+                case "PUT" -> handlePut(request, response);
+                case "DELETE" -> handleDelete(request, response);
+                default -> throw methodNotAllowed();
+            }
         } catch (ApiException e) {
             writeError(response, e.getStatus(), e.getCode(), e.getMessage());
         } catch (JsonParseException e) {

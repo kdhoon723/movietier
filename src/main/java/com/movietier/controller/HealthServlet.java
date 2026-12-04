@@ -7,7 +7,6 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import java.io.IOException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -19,7 +18,7 @@ import java.util.Map;
 public class HealthServlet extends ApiServlet {
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    protected void handleGet(HttpServletRequest request, HttpServletResponse response) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("status", "ok");
         int status = 200;
