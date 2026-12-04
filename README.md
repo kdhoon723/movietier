@@ -8,7 +8,7 @@
 - 설계: [docs/design.md](docs/design.md)
 
 ## 기술 스택
-Java 17 · Jakarta Servlet/JSP/JSTL · Tomcat 11 · Maven · MySQL 8.4(JDBC) · Gson · React + TypeScript(Vite) · Bootstrap 5
+Java 17 · Jakarta Servlet/JSP/JSTL · Tomcat 11 · Maven · MySQL 8.4(JDBC) · Gson · React 19 + TypeScript(Vite, React Router) · Bootstrap 5(Sass 자체 테마) · dnd-kit · html-to-image · Pretendard
 
 ## 실행 방법
 
@@ -27,15 +27,26 @@ mysql -u <사용자> -p movietier < db/schema.sql
 ### 3. 영화 수집(TMDB)
 ```bash
 export MOVIETIER_ENV=/path/to/movietier.env
-mvn -q compile exec:java -Dexec.args=initial   # 목록 수집(인기·평점 상위·한국 영화·트렌딩)
-mvn -q compile exec:java -Dexec.args=detail    # 상세 보강(감독·출연·국내 OTT·IMDb ID)
+mvn -q -DskipFrontend=true compile exec:java -Dexec.args=initial   # 목록 수집(인기·평점 상위·한국 영화·트렌딩)
+mvn -q -DskipFrontend=true compile exec:java -Dexec.args=detail    # 상세 보강(감독·출연·국내 OTT·IMDb ID)
+mvn -q -DskipFrontend=true compile exec:java -Dexec.mainClass=com.movietier.tool.DemoSeedMain   # 시연용 테스트 사용자 20명과 티어
 ```
 
 ### 4. 서버 실행
 ```bash
-mvn package                       # target/movietier.war
+mvn package                       # frontend의 npm ci·npm run build까지 실행해 React 화면을 넣은 target/movietier.war
 scripts/dev-tomcat.sh restart     # .run/tomcat 에 CATALINA_BASE를 만들고 ROOT로 배포, http://127.0.0.1:18480/
 curl http://127.0.0.1:18480/api/health
+```
+- 화면: http://127.0.0.1:18480/ (React), 관리자 수집 화면: http://127.0.0.1:18480/admin/collect (JSP)
+- 관리자 지정: 가입한 뒤 `db/admin.sql`의 아이디를 바꿔 실행합니다.
+
+### 5. 화면 개발(선택)
+```bash
+cd frontend
+npm ci
+npm run dev        # http://127.0.0.1:5174/ , /api·/admin 요청은 Tomcat(18480)으로 넘긴다
+npm run typecheck  # TypeScript 검사
 ```
 
 ## 출처
