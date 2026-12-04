@@ -1,0 +1,535 @@
+// 20241476-김도훈-(2026-12-05)
+// MovieTier 자체 테마: Bootstrap 5 Sass 변수를 바꿔서 가져온다(design.md 6.10 화면 디자인 규칙)
+
+// 1. 색
+$mt-bg: #0c0c11;
+$mt-surface: #16161e;
+$mt-surface-2: #1f1f2a;
+$mt-border: #2b2b38;
+$mt-text: #ece8e1;
+$mt-muted: #9b98a6;
+$mt-accent: #f3a83b;
+
+$mt-tier-s: #ff5468;
+$mt-tier-a: #ff9a3d;
+$mt-tier-b: #ffd65a;
+$mt-tier-c: #62cf8b;
+$mt-tier-d: #58a6ff;
+
+$primary: $mt-accent;
+$secondary: $mt-surface-2;
+$success: $mt-tier-c;
+$danger: $mt-tier-s;
+$warning: $mt-tier-b;
+$info: $mt-tier-d;
+$light: $mt-text;
+$dark: $mt-bg;
+
+$body-bg: $mt-bg;
+$body-color: $mt-text;
+$body-bg-dark: $mt-bg;
+$body-color-dark: $mt-text;
+$body-secondary-color-dark: $mt-muted;
+$body-tertiary-color-dark: rgba($mt-muted, .7);
+$body-emphasis-color-dark: #fff;
+$secondary-bg-dark: $mt-surface-2;
+$tertiary-bg-dark: $mt-surface;
+$border-color-dark: $mt-border;
+$link-color-dark: $mt-accent;
+$link-hover-color-dark: lighten($mt-accent, 10%);
+$link-decoration: none;
+$link-hover-decoration: underline;
+
+// 2. 글꼴
+$font-family-sans-serif: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+$font-size-base: 1rem;
+$small-font-size: .875rem;
+$headings-font-weight: 700;
+$headings-letter-spacing: -.01em;
+$lead-font-weight: 400;
+
+// 3. 모서리·그림자
+$border-radius: .625rem;
+$border-radius-sm: .375rem;
+$border-radius-lg: .875rem;
+$border-radius-xl: 1.125rem;
+$border-radius-pill: 50rem;
+$box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+$box-shadow-sm: 0 4px 12px rgba(0, 0, 0, .35);
+$enable-shadows: false;
+$enable-gradients: false;
+
+// 4. 컴포넌트
+$btn-font-weight: 600;
+$btn-padding-x: 1.1rem;
+$btn-padding-y: .5rem;
+$input-bg: $mt-surface;
+$input-border-color: $mt-border;
+$input-focus-border-color: $mt-accent;
+$input-placeholder-color: rgba($mt-muted, .8);
+$form-select-bg: $mt-surface;
+$focus-ring-color: rgba($mt-accent, .35);
+$input-btn-focus-color: rgba($mt-accent, .35);
+$card-bg: $mt-surface;
+$card-border-color: $mt-border;
+$card-border-radius: $border-radius-lg;
+$card-cap-bg: $mt-surface-2;
+$dropdown-bg: $mt-surface-2;
+$dropdown-border-color: $mt-border;
+$modal-content-bg: $mt-surface;
+$modal-content-border-color: $mt-border;
+$toast-background-color: $mt-surface-2;
+$toast-border-color: $mt-border;
+$progress-bg: $mt-surface-2;
+$progress-bar-bg: $mt-accent;
+$badge-font-weight: 700;
+$badge-border-radius: $border-radius-sm;
+$navbar-dark-color: rgba($mt-text, .72);
+$navbar-dark-hover-color: $mt-text;
+$navbar-dark-active-color: $mt-accent;
+$pagination-bg: $mt-surface;
+$pagination-border-color: $mt-border;
+$pagination-active-bg: $mt-accent;
+$pagination-active-border-color: $mt-accent;
+$pagination-active-color: #111;
+$table-bg: transparent;
+$min-contrast-ratio: 4.5;
+
+@import "bootstrap/scss/bootstrap";
+
+// 5. 공통 변수(컴포넌트 CSS에서 사용)
+:root {
+  --mt-bg: #{$mt-bg};
+  --mt-surface: #{$mt-surface};
+  --mt-surface-2: #{$mt-surface-2};
+  --mt-border: #{$mt-border};
+  --mt-text: #{$mt-text};
+  --mt-muted: #{$mt-muted};
+  --mt-accent: #{$mt-accent};
+  --mt-tier-S: #{$mt-tier-s};
+  --mt-tier-A: #{$mt-tier-a};
+  --mt-tier-B: #{$mt-tier-b};
+  --mt-tier-C: #{$mt-tier-c};
+  --mt-tier-D: #{$mt-tier-d};
+  --mt-radius-poster: 8px;
+  --mt-shadow: #{$box-shadow};
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(1200px 500px at 50% -200px, rgba($mt-accent, .08), transparent 70%),
+    $mt-bg;
+  background-attachment: fixed;
+}
+
+#root {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.mt-main {
+  flex: 1 0 auto;
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+}
+
+@media (max-width: 575.98px) {
+  .container, .container-lg {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .mt-main { padding-top: 1rem; }
+}
+
+// 6. 내비게이션
+.mt-nav {
+  background: rgba($mt-bg, .86);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid $mt-border;
+  .navbar-brand {
+    font-weight: 800;
+    letter-spacing: -.02em;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .nav-link {
+    font-weight: 600;
+    border-radius: $border-radius-sm;
+    padding-left: .75rem !important;
+    padding-right: .75rem !important;
+  }
+  .nav-link.active {
+    background: rgba($mt-accent, .12);
+  }
+}
+
+.mt-logo {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 20px;
+  span { width: 4px; border-radius: 1px; }
+  span:nth-child(1) { height: 20px; background: $mt-tier-s; }
+  span:nth-child(2) { height: 15px; background: $mt-tier-a; }
+  span:nth-child(3) { height: 10px; background: $mt-tier-b; }
+  span:nth-child(4) { height: 6px; background: $mt-tier-c; }
+}
+
+// 7. 출처 표기
+.mt-footer {
+  border-top: 1px solid $mt-border;
+  color: $mt-muted;
+  font-size: .8125rem;
+  padding: 1.5rem 0 2rem;
+  img { height: 12px; }
+}
+
+// 8. 티어 배지·색 띠
+.tier-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 .35rem;
+  border-radius: $border-radius-sm;
+  font-weight: 800;
+  font-size: .95rem;
+  color: #111;
+  line-height: 1;
+  &.lg { min-width: 3rem; height: 3rem; font-size: 1.6rem; border-radius: $border-radius; }
+  &.sm { min-width: 1.35rem; height: 1.35rem; font-size: .75rem; }
+  &.empty { background: $mt-surface-2; color: $mt-muted; }
+}
+@each $t, $c in (S: $mt-tier-s, A: $mt-tier-a, B: $mt-tier-b, C: $mt-tier-c, D: $mt-tier-d) {
+  .tier-bg-#{$t} { background-color: $c; }
+  .tier-text-#{$t} { color: $c; }
+  .tier-border-#{$t} { border-color: $c !important; }
+}
+
+// 9. 포스터
+.poster {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--mt-radius-poster);
+  overflow: hidden;
+  background: $mt-surface-2;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .poster-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: .5rem;
+    text-align: center;
+    font-size: .8rem;
+    font-weight: 600;
+    color: $mt-muted;
+    background: repeating-linear-gradient(135deg, $mt-surface-2, $mt-surface-2 10px, $mt-surface 10px, $mt-surface 20px);
+  }
+  .poster-corner {
+    position: absolute;
+    top: .35rem;
+    left: .35rem;
+  }
+}
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  @include media-breakpoint-up(sm) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @include media-breakpoint-up(md) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @include media-breakpoint-up(lg) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
+}
+
+.movie-card {
+  display: block;
+  color: inherit;
+  text-decoration: none !important;
+  .movie-card-title {
+    margin-top: .45rem;
+    font-weight: 600;
+    font-size: .9rem;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .movie-card-meta { font-size: .78rem; color: $mt-muted; }
+  .poster { transition: transform .15s ease, box-shadow .15s ease; }
+  &:hover .poster, &:focus-visible .poster {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .5), 0 0 0 2px rgba($mt-accent, .6);
+  }
+}
+
+// 10. 불러오는 중 뼈대
+.skeleton {
+  background: linear-gradient(90deg, $mt-surface 0%, $mt-surface-2 50%, $mt-surface 100%);
+  background-size: 200% 100%;
+  animation: mt-shimmer 1.2s infinite linear;
+  border-radius: var(--mt-radius-poster);
+}
+.skeleton-text { height: .8rem; margin-top: .5rem; border-radius: 4px; }
+@keyframes mt-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+// 11. 상태 화면(빈 화면·오류·잠김)
+.state-box {
+  border: 1px dashed $mt-border;
+  border-radius: $border-radius-lg;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: $mt-muted;
+  .state-title { color: $mt-text; font-weight: 700; font-size: 1.05rem; margin-bottom: .35rem; }
+  .state-icon { font-size: 1.75rem; margin-bottom: .5rem; color: $mt-accent; }
+}
+
+// 12. 칩 필터
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  border: 1px solid $mt-border;
+  background: $mt-surface;
+  color: $mt-text;
+  border-radius: $border-radius-pill;
+  padding: .3rem .8rem;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+  img { width: 18px; height: 18px; border-radius: 4px; }
+  &:hover { border-color: rgba($mt-accent, .6); }
+  &.active {
+    background: rgba($mt-accent, .16);
+    border-color: $mt-accent;
+    color: $mt-accent;
+  }
+}
+
+// 13. 카드·패널
+.panel {
+  background: $mt-surface;
+  border: 1px solid $mt-border;
+  border-radius: $border-radius-lg;
+  padding: 1.25rem;
+}
+.panel-title {
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: $mt-muted;
+  margin-bottom: .6rem;
+}
+.section-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: .9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+// 14. 분포 막대
+.dist-row {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr 2.5rem;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .35rem;
+  .dist-track { height: .7rem; background: $mt-surface-2; border-radius: 4px; overflow: hidden; }
+  .dist-fill { height: 100%; border-radius: 4px; transition: width .3s ease; }
+  .dist-count { text-align: right; font-variant-numeric: tabular-nums; color: $mt-muted; font-size: .85rem; }
+}
+
+// 15. 티어 행(티어표·온보딩)
+.tier-row {
+  display: flex;
+  min-height: 7.25rem;
+  background: $mt-surface;
+  border: 1px solid $mt-border;
+  border-radius: $border-radius;
+  overflow: hidden;
+  & + & { margin-top: .5rem; }
+  .tier-label {
+    flex: 0 0 3.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #111;
+  }
+  .tier-items {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: .4rem;
+    padding: .45rem;
+    min-width: 0;
+  }
+  .tier-item { width: 4.25rem; }
+  &.drop-over { outline: 2px solid $mt-accent; outline-offset: -2px; background: rgba($mt-accent, .06); }
+  .tier-empty { color: rgba($mt-muted, .7); font-size: .8rem; align-self: center; padding-left: .25rem; }
+  @include media-breakpoint-up(md) {
+    .tier-label { flex-basis: 4.5rem; font-size: 2rem; }
+    .tier-item { width: 5rem; }
+  }
+}
+
+.drag-item {
+  touch-action: manipulation;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  &.dragging { opacity: .3; }
+  &:focus-visible { outline: 2px solid $mt-accent; outline-offset: 2px; border-radius: var(--mt-radius-poster); }
+}
+.drag-overlay { cursor: grabbing; transform: rotate(-3deg) scale(1.05); filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .6)); }
+
+// 16. 티어 선택창(휴대폰 대체 방법)
+.tier-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .6);
+  z-index: 1060;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  @include media-breakpoint-up(sm) { align-items: center; }
+}
+.tier-picker {
+  width: 100%;
+  max-width: 26rem;
+  background: $mt-surface;
+  border: 1px solid $mt-border;
+  border-radius: $border-radius-xl $border-radius-xl 0 0;
+  padding: 1.25rem;
+  box-shadow: $box-shadow;
+  @include media-breakpoint-up(sm) { border-radius: $border-radius-xl; }
+  .tier-picker-buttons {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: .5rem;
+  }
+  .tier-pick {
+    border: 0;
+    border-radius: $border-radius;
+    height: 3.25rem;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #111;
+    &.current { box-shadow: 0 0 0 3px $mt-text inset; }
+  }
+}
+
+// 17. 점수 카드(상세)
+.score-card {
+  height: 100%;
+  .score-value { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .score-sub { color: $mt-muted; font-size: .82rem; }
+}
+
+// 18. 상세 상단 배경
+.detail-hero {
+  position: relative;
+  margin-top: -1.5rem;
+  padding: 2rem 0 1.5rem;
+  .detail-backdrop {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center 20%;
+    opacity: .22;
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+  .container { position: relative; }
+}
+@media (max-width: 575.98px) { .detail-hero { margin-top: -1rem; padding-top: 1.25rem; } }
+
+.provider-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  box-shadow: $box-shadow-sm;
+  &.sm { width: 26px; height: 26px; border-radius: 6px; }
+}
+
+.demo-badge {
+  display: inline-block;
+  border: 1px solid $mt-border;
+  color: $mt-muted;
+  border-radius: $border-radius-sm;
+  font-size: .7rem;
+  font-weight: 600;
+  padding: .05rem .4rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+// 19. 토스트
+.mt-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 1080;
+  background: $mt-surface-2;
+  border: 1px solid $mt-border;
+  color: $mt-text;
+  border-radius: $border-radius;
+  padding: .7rem 1.1rem;
+  box-shadow: $box-shadow;
+  font-weight: 600;
+  max-width: calc(100vw - 2rem);
+  &.error { border-color: $mt-tier-s; }
+}
+
+// 20. 인증 화면
+.auth-card {
+  max-width: 26rem;
+  margin: 1rem auto 0;
+}
+
+// 21. 홈
+.home-hero {
+  padding: 2.25rem 0 1.5rem;
+  h1 { font-size: clamp(1.7rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: -.02em; }
+  .tier-strip { display: flex; gap: .35rem; margin-bottom: 1rem; }
+}
+
+.match-pill {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: $mt-accent;
+}
+
+// 22. 관리자 JSP
+.admin-tier-bar { height: 1.1rem; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
