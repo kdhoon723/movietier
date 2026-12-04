@@ -164,6 +164,8 @@ export interface Recommendations {
   widened?: boolean;
   candidateCount?: number;
   items?: RecommendItem[];
+  /** 추천이 0편일 때 대신 보여주는 우리 평균 상위 영화(내가 안 매긴 것) */
+  fallback?: MovieSummary[];
 }
 
 export interface TasteItem {

@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -31,16 +32,29 @@ import java.util.logging.Logger;
 public class TmdbApiService {
 
     private static final Logger LOG = Logger.getLogger(TmdbApiService.class.getName());
-    private static final String BASE_URL = "https://api.themoviedb.org/3";
+    private static final String DEFAULT_BASE_URL = "https://api.themoviedb.org/3";
     private static final long MIN_INTERVAL_NANOS = 50_000_000L;
-    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(5);
 
     private static final Object THROTTLE_LOCK = new Object();
     private static long nextRequestAt = 0;
 
-    private final HttpClient client = HttpClient.newBuilder()
-        .connectTimeout(TIMEOUT)
-        .build();
+    private final String baseUrl;
+    private final Duration timeout;
+    private final Supplier<String> apiKey;
+    private final HttpClient client;
+
+    public TmdbApiService() {
+        this(DEFAULT_BASE_URL, DEFAULT_TIMEOUT, () -> AppConfig.get(AppConfig.TMDB_API_KEY));
+    }
+
+    /** 테스트에서 가짜 TMDB 서버 주소·짧은 시간 제한·키를 넣을 때 쓴다 */
+    TmdbApiService(String baseUrl, Duration timeout, Supplier<String> apiKey) {
+        this.baseUrl = baseUrl;
+        this.timeout = timeout;
+        this.apiKey = apiKey;
+        this.client = HttpClient.newBuilder().connectTimeout(timeout).build();
+    }
 
     /** 장르 목록 */
     public TmdbGenreList getGenres() throws TmdbException {
@@ -99,18 +113,18 @@ public class TmdbApiService {
     }
 
     private String getBody(String path, Map<String, String> params) throws TmdbException {
-        String apiKey = AppConfig.get(AppConfig.TMDB_API_KEY);
-        if (apiKey == null) {
-            throw new TmdbException(path, 0, "TMDB 설정이 없어요");
+        String key = apiKey.get();
+        if (key == null) {
+            throw TmdbException.notConfigured(path);
         }
-        StringBuilder url = new StringBuilder(BASE_URL).append(path)
+        StringBuilder url = new StringBuilder(baseUrl).append(path)
             .append("?language=ko-KR");
         for (Map.Entry<String, String> e : params.entrySet()) {
             url.append('&').append(encode(e.getKey())).append('=').append(encode(e.getValue()));
         }
-        url.append("&api_key=").append(encode(apiKey));
+        url.append("&api_key=").append(encode(key));
         HttpRequest request = HttpRequest.newBuilder(URI.create(url.toString()))
-            .timeout(TIMEOUT)
+            .timeout(timeout)
             .header("Accept", "application/json")
             .GET()
             .build();
@@ -191,11 +205,29 @@ public class TmdbApiService {
 
     /** TMDB 호출 실패. 메시지에는 경로와 상태만 넣고 키는 넣지 않는다 */
     public static class TmdbException extends Exception {
+        /** 키가 없을 때 화면에 그대로 보여줄 문구(EX-E19) */
+        public static final String NOT_CONFIGURED = "TMDB 설정이 없어요";
+
         private final int status;
+        private final boolean notConfigured;
 
         public TmdbException(String path, int status, String message) {
+            this(path, status, message, false);
+        }
+
+        private TmdbException(String path, int status, String message, boolean notConfigured) {
             super("TMDB " + path + " 실패: " + message);
             this.status = status;
+            this.notConfigured = notConfigured;
+        }
+
+        static TmdbException notConfigured(String path) {
+            return new TmdbException(path, 0, NOT_CONFIGURED, true);
+        }
+
+        /** TMDB_API_KEY 설정이 없어서 요청을 보내지 않았으면 true */
+        public boolean isNotConfigured() {
+            return notConfigured;
         }
 
         /** HTTP 상태 코드(연결 오류·시간 초과는 0) */

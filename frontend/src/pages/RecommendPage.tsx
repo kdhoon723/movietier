@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api, tmdbImage } from '../api/client';
 import { useAuth } from '../components/AuthContext';
+import MovieCard from '../components/MovieCard';
 import Poster from '../components/Poster';
 import { EmptyState, ErrorState, LockedState, PosterGridSkeleton } from '../components/StateViews';
 import TierBadge from '../components/TierBadge';
@@ -61,9 +62,18 @@ export default function RecommendPage() {
             ? <EmptyState title="이 OTT에서 볼 수 있는 추천 영화가 없어요" action={{ onClick: () => setProviders([]), label: 'OTT 선택 지우기' }}>다른 OTT를 고르거나 장르를 바꿔 보세요.</EmptyState>
             : genre
               ? <EmptyState title="이 장르의 추천 영화가 없어요" action={{ onClick: () => setGenre(''), label: '전체 장르 보기' }} />
-              : <EmptyState title="아직 추천할 영화가 없어요" action={{ to: '/explore', label: '영화 더 매기기' }}>
-                  비슷한 사용자가 부족해요. 영화를 더 매기면 취향이 비슷한 사람을 찾기 쉬워져요.
-                </EmptyState>
+              : <>
+                  <EmptyState title="아직 추천할 영화가 없어요. 티어를 더 매겨 보세요" action={{ to: '/explore', label: '영화 더 매기기' }}>
+                    비슷한 사용자가 부족해요. 영화를 더 매기면 취향이 비슷한 사람을 찾기 쉬워져요.
+                  </EmptyState>
+                  {(state.data.fallback ?? []).length > 0 && (
+                    <section className="mt-4" data-testid="fallback">
+                      <h2 className="section-title">대신 우리 평균 상위 영화</h2>
+                      <p className="small text-body-secondary">MovieTier 사용자들의 평균 티어가 높은 영화 중 아직 안 매긴 영화예요. 예상 티어가 아니에요.</p>
+                      <div className="poster-grid">{(state.data.fallback ?? []).map((m) => <MovieCard key={m.id} movie={m} />)}</div>
+                    </section>
+                  )}
+                </>
         ) : (
           <>
             <div className="small text-body-secondary mb-2" data-testid="rec-count">

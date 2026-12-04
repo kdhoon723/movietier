@@ -6,6 +6,7 @@ import com.movietier.dao.StatsDAO;
 import com.movietier.model.CollectLog;
 import com.movietier.model.User;
 import com.movietier.service.CollectService;
+import com.movietier.util.AppConfig;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -55,6 +56,8 @@ public class AdminCollectServlet extends HttpServlet {
             request.setAttribute("stats", statsDAO.load());
             request.setAttribute("admin", admin);
             request.setAttribute("csrfToken", csrfToken(session));
+            // EX-E19: 키가 없으면 수집을 못 하므로 화면에 경고하고 버튼을 막는다(값은 넘기지 않고 있는지만)
+            request.setAttribute("tmdbConfigured", AppConfig.get(AppConfig.TMDB_API_KEY) != null);
             request.setAttribute("flash", session.getAttribute(FLASH));
             session.removeAttribute(FLASH);
         } catch (Exception e) {

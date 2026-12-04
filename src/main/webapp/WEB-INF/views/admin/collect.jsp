@@ -3,6 +3,8 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%-- 숫자·날짜 형식을 요청 언어와 상관없이 한국어(3,681)로 고정한다 --%>
+<fmt:setLocale value="ko_KR"/>
 <!doctype html>
 <html lang="ko" data-bs-theme="dark">
 <head>
@@ -28,6 +30,9 @@
 </nav>
 
 <main class="container pb-5">
+    <c:if test="${not tmdbConfigured}">
+        <div class="alert alert-warning" role="alert">TMDB 설정이 없어요. 설정 파일에 TMDB_API_KEY를 넣고 서버를 다시 시작해야 수집과 TMDB 검색을 할 수 있어요.</div>
+    </c:if>
     <c:if test="${not empty flash}">
         <div class="alert alert-info"><c:out value="${flash}"/></div>
     </c:if>
@@ -37,7 +42,7 @@
         <form method="post" action="${pageContext.request.contextPath}/admin/collect" class="m-0">
             <input type="hidden" name="action" value="latest">
             <input type="hidden" name="csrfToken" value="${csrfToken}">
-            <button type="submit" class="btn btn-primary" ${running ? 'disabled' : ''}>
+            <button type="submit" class="btn btn-primary" ${running or not tmdbConfigured ? 'disabled' : ''}>
                 <c:choose>
                     <c:when test="${running}">수집 진행 중…</c:when>
                     <c:otherwise>최신 영화 수집</c:otherwise>

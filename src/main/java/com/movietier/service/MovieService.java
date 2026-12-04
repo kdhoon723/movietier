@@ -133,7 +133,7 @@ public class MovieService {
             if (e.getStatus() == 404) {
                 throw ApiException.notFound("MOVIE_NOT_FOUND", "영화를 찾을 수 없어요");
             }
-            throw tmdbUnavailable();
+            throw tmdbUnavailable(e);
         }
         if (detail.isAdult()) {
             throw ApiException.notFound("MOVIE_NOT_FOUND", "영화를 찾을 수 없어요");
@@ -172,7 +172,7 @@ public class MovieService {
                 throw ApiException.badRequest("type은 movie 또는 person이어야 해요");
             }
         } catch (TmdbException e) {
-            throw tmdbUnavailable();
+            throw tmdbUnavailable(e);
         }
 
         // 중복 제거, 성인물 제외, 투표 수 많은 순 상위 20편
@@ -214,7 +214,11 @@ public class MovieService {
         return movieDAO;
     }
 
-    static ApiException tmdbUnavailable() {
+    /** TMDB 실패를 502로 바꾼다. 키 설정이 없으면 그 사실을 알려 준다(EX-E19) */
+    static ApiException tmdbUnavailable(TmdbException e) {
+        if (e.isNotConfigured()) {
+            return new ApiException(502, "TMDB_UNAVAILABLE", TmdbException.NOT_CONFIGURED);
+        }
         return new ApiException(502, "TMDB_UNAVAILABLE", "영화 정보를 가져오지 못했어요. 잠시 후 다시 시도해 주세요");
     }
 

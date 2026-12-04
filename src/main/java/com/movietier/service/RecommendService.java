@@ -2,6 +2,7 @@
 package com.movietier.service;
 
 import com.movietier.dao.MovieDAO;
+import com.movietier.model.MovieSearch;
 import com.movietier.model.MovieSummary;
 import com.movietier.model.ProviderView;
 import com.movietier.model.User;
@@ -24,9 +25,12 @@ public class RecommendService {
     static final double A_TIER = 3.5;
     static final double B_TIER = 2.5;
     static final int PROVIDER_REFRESH_LIMIT = 12;
+    /** EX-E12: 추천 후보가 없을 때 대신 보여줄 우리 평균 상위 영화 수 */
+    static final int FALLBACK_ITEMS = 12;
 
     private final MovieDAO movieDAO = new MovieDAO();
     private final ExternalInfoService externalInfo = new ExternalInfoService();
+    private final MovieService movieService = new MovieService();
 
     /** 계산한 후보 하나 */
     record Scored(int movieId, double score, int neighborCount, double avg) {
@@ -111,6 +115,22 @@ public class RecommendService {
         body.put("widened", widened);
         body.put("candidateCount", scored.size());
         body.put("items", items);
+        // EX-E12: 조건 없이도 추천이 0편이면(비슷한 사용자가 없음) 내가 안 매긴 우리 평균 상위 영화를 대신 준다.
+        // 장르·OTT 조건 때문에 0편이면 조건을 바꾸라는 안내가 맞으므로 대신 주지 않는다
+        if (items.isEmpty() && genreId == null && providerIds.isEmpty()) {
+            body.put("fallback", averageTop(user));
+        }
         return body;
+    }
+
+    /** 우리 평균 티어 상위(BR-07 정렬) 중 내가 아직 안 매긴 영화 */
+    private List<MovieSummary> averageTop(User user) throws SQLException {
+        List<MovieSummary> top = movieDAO.search(
+            new MovieSearch(null, null, null, null, null, null, "avgTier", 1, 60)).items();
+        movieService.fillMyTiers(top, user);
+        return top.stream()
+            .filter(m -> m.getMyTier() == null && m.getAvgTier() != null)
+            .limit(FALLBACK_ITEMS)
+            .toList();
     }
 }
