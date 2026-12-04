@@ -17,6 +17,35 @@ public class CollectLog {
     private LocalDateTime startedAt;
     private LocalDateTime finishedAt;
 
+    private static final java.time.format.DateTimeFormatter TEXT =
+        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** JSP 표시용 시작 시각(JSTL fmt:formatDate는 LocalDateTime을 받지 못한다) */
+    public String getStartedAtText() {
+        return startedAt == null ? "" : startedAt.format(TEXT);
+    }
+
+    /** JSP 표시용 걸린 시간(초). 끝나지 않았으면 null */
+    public Long getDurationSeconds() {
+        if (startedAt == null || finishedAt == null) {
+            return null;
+        }
+        return java.time.Duration.between(startedAt, finishedAt).getSeconds();
+    }
+
+    /** 수집 종류 한국어 이름 */
+    public String getJobLabel() {
+        if (jobType == null) {
+            return "";
+        }
+        return switch (jobType) {
+            case "INITIAL_LIST" -> "초기 목록 수집";
+            case "DETAIL" -> "상세 보강";
+            case "LATEST" -> "최신 영화 수집";
+            default -> jobType;
+        };
+    }
+
     public long getId() {
         return id;
     }

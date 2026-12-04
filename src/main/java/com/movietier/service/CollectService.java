@@ -15,6 +15,7 @@ import com.movietier.util.DBUtil;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -80,6 +81,30 @@ public class CollectService {
             return new Result(logId, "FAILED", 0, 0, 0, 1, e.getMessage());
         }
         return collectSources(logId, initialSources());
+    }
+
+    /**
+     * 최신 영화 수집(FR-32, BR-45): 최근 60일 개봉작 10페이지와 주간 트렌딩 3페이지를 받은 뒤,
+     * 새로 들어온 영화의 상세를 보강한다(상세 보강은 수집 기록을 따로 남긴다).
+     */
+    public Result collectLatest(Integer triggeredBy) throws SQLException {
+        long logId = logDAO.startIfIdle("LATEST", triggeredBy);
+        if (logId < 0) {
+            return new Result(-1, "BUSY", 0, 0, 0, 0, "이미 수집이 진행 중이에요");
+        }
+        LocalDate today = LocalDate.now();
+        Map<String, String> recent = Map.of(
+            "sort_by", "popularity.desc",
+            "vote_count.gte", "10",
+            "primary_release_date.gte", today.minusDays(60).toString(),
+            "primary_release_date.lte", today.toString());
+        Result list = collectSources(logId, List.of(
+            new Source("최근 60일 개봉", 10, page -> tmdb.discover(recent, page)),
+            new Source("트렌딩", 3, tmdb::trendingWeek)));
+        if (!"FAILED".equals(list.status())) {
+            collectDetails(triggeredBy);
+        }
+        return list;
     }
 
     /** 목록들을 페이지별로 받아 저장하고 수집 기록을 마무리한다 */

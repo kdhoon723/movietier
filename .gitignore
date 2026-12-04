@@ -17,3 +17,6 @@ frontend/dist/
 .classpath
 .project
 *.iml
+
+# 브라우저 확인 도구가 만드는 임시 기록
+.playwright-mcp/
