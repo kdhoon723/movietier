@@ -1,10 +1,19 @@
 //20241476-김도훈-(2026-12-05)
 package com.movietier.dao;
 
+import com.movietier.model.Genre;
+import com.movietier.model.LanguageCount;
+import com.movietier.model.MovieDetail;
+import com.movietier.model.MovieSearch;
+import com.movietier.model.MovieSummary;
+import com.movietier.model.PageResult;
+import com.movietier.model.PersonRef;
+import com.movietier.model.TierStats;
 import com.movietier.model.tmdb.TmdbGenre;
 import com.movietier.model.tmdb.TmdbMovie;
 import com.movietier.model.tmdb.TmdbMovieDetail;
 import com.movietier.util.DBUtil;
+import com.movietier.util.TierScale;
 
 import java.sql.Connection;
 import java.sql.Date;
@@ -16,8 +25,12 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** movies, movie_genres 테이블 */
@@ -40,9 +53,14 @@ public class MovieDAO {
      * 없으면 INSERT, 있으면 제목·포스터·인기도·평점·투표 수만 갱신하고 상세 정보와 수집 출처는 그대로 둔다.
      */
     public void upsertBasic(Connection conn, TmdbMovie m) throws SQLException {
+        upsertBasic(conn, m, "COLLECT");
+    }
+
+    /** source: COLLECT(수집) 또는 SEARCH(DB에 없던 영화를 사용자가 열거나 티어를 매겨 저장, BR-48) */
+    public void upsertBasic(Connection conn, TmdbMovie m, String source) throws SQLException {
         String sql = "INSERT INTO movies (id, title, original_title, original_language, release_date, release_year, "
             + "overview, poster_path, backdrop_path, popularity, vote_average, vote_count, source) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COLLECT') "
+            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
             + "ON DUPLICATE KEY UPDATE title = VALUES(title), original_title = VALUES(original_title), "
             + "release_date = VALUES(release_date), release_year = VALUES(release_year), "
             + "overview = VALUES(overview), poster_path = VALUES(poster_path), backdrop_path = VALUES(backdrop_path), "
@@ -65,6 +83,7 @@ public class MovieDAO {
             pstmt.setDouble(10, Math.min(m.getPopularity(), 9_999_999));
             pstmt.setDouble(11, m.getVoteAverage());
             pstmt.setInt(12, m.getVoteCount());
+            pstmt.setString(13, source);
             pstmt.executeUpdate();
         }
         addGenres(conn, m.getId(), m.getGenreIds());
@@ -140,6 +159,276 @@ public class MovieDAO {
             pstmt.executeUpdate();
         }
         addGenres(conn, d.getId(), d.getGenres().stream().map(TmdbGenre::getId).toList());
+    }
+
+    // ───────── 조회 ─────────
+
+    /** 티어 통계를 붙인 영화 목록 기본 SELECT. s = 영화별 티어 수·평균 */
+    private static final String SUMMARY_FROM = "FROM movies m "
+        + "LEFT JOIN (SELECT movie_id, COUNT(*) AS cnt, AVG(score) AS avg_score FROM tiers GROUP BY movie_id) s "
+        + "ON s.movie_id = m.id ";
+
+    private static final String SUMMARY_COLUMNS = "SELECT m.id, m.title, m.original_title, m.release_year, "
+        + "m.release_date, m.poster_path, m.original_language, COALESCE(s.cnt, 0) AS cnt, s.avg_score ";
+
+    /** 탐색 검색·필터·정렬·페이지(FR-20~22). 조건 값은 모두 PreparedStatement 파라미터로 넘긴다 */
+    public PageResult<MovieSummary> search(MovieSearch q) throws SQLException {
+        StringBuilder where = new StringBuilder("WHERE 1 = 1 ");
+        List<Object> params = new ArrayList<>();
+        if (q.q() != null) {
+            where.append("AND (m.title LIKE ? OR m.original_title LIKE ?) ");
+            String like = "%" + escapeLike(q.q()) + "%";
+            params.add(like);
+            params.add(like);
+        }
+        if (q.person() != null) {
+            where.append("AND EXISTS (SELECT 1 FROM movie_credits mc JOIN people p ON p.id = mc.person_id "
+                + "WHERE mc.movie_id = m.id AND p.name LIKE ?) ");
+            params.add("%" + escapeLike(q.person()) + "%");
+        }
+        if (q.genreId() != null) {
+            where.append("AND EXISTS (SELECT 1 FROM movie_genres mg WHERE mg.movie_id = m.id AND mg.genre_id = ?) ");
+            params.add(q.genreId());
+        }
+        if (q.yearFrom() != null) {
+            where.append("AND m.release_year >= ? ");
+            params.add(q.yearFrom());
+        }
+        if (q.yearTo() != null) {
+            where.append("AND m.release_year <= ? ");
+            params.add(q.yearTo());
+        }
+        if (q.lang() != null) {
+            where.append("AND m.original_language = ? ");
+            params.add(q.lang());
+        }
+
+        String order = switch (q.sort()) {
+            // BR-07: 티어 수 3개 이상을 평균순으로 먼저, 나머지는 뒤에 TMDB 인기순
+            case "avgTier" -> "ORDER BY (COALESCE(s.cnt, 0) >= " + TierStats.MIN_COUNT_FOR_AVERAGE + ") DESC, "
+                + "CASE WHEN s.cnt >= " + TierStats.MIN_COUNT_FOR_AVERAGE + " THEN s.avg_score END DESC, "
+                + "cnt DESC, m.popularity DESC, m.id";
+            case "tierCount" -> "ORDER BY cnt DESC, m.popularity DESC, m.id";
+            case "release" -> "ORDER BY m.release_date IS NULL, m.release_date DESC, m.id";
+            case "releaseAsc" -> "ORDER BY m.release_date IS NULL, m.release_date ASC, m.id";
+            default -> "ORDER BY m.popularity DESC, m.id";
+        };
+
+        int total;
+        List<MovieSummary> items = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection()) {
+            try (PreparedStatement pstmt = conn.prepareStatement("SELECT COUNT(*) FROM movies m " + where)) {
+                bind(pstmt, params);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    rs.next();
+                    total = rs.getInt(1);
+                }
+            }
+            String sql = SUMMARY_COLUMNS + SUMMARY_FROM + where + order + " LIMIT ? OFFSET ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                List<Object> all = new ArrayList<>(params);
+                all.add(q.size());
+                all.add((q.page() - 1) * q.size());
+                bind(pstmt, all);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        items.add(mapSummary(rs));
+                    }
+                }
+            }
+            fillGenres(conn, items);
+        }
+        return new PageResult<>(items, q.page(), q.size(), total);
+    }
+
+    /** id 목록의 영화 요약을 id 순서 그대로 돌려준다(없는 id는 빠짐) */
+    public List<MovieSummary> findSummaries(List<Integer> ids) throws SQLException {
+        if (ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        Map<Integer, MovieSummary> byId = new HashMap<>();
+        String sql = SUMMARY_COLUMNS + SUMMARY_FROM + "WHERE m.id IN (" + placeholders(ids.size()) + ")";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            bind(pstmt, new ArrayList<>(ids));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    MovieSummary s = mapSummary(rs);
+                    byId.put(s.getId(), s);
+                }
+            }
+            fillGenres(conn, new ArrayList<>(byId.values()));
+        }
+        List<MovieSummary> list = new ArrayList<>();
+        for (int id : ids) {
+            if (byId.containsKey(id)) {
+                list.add(byId.get(id));
+            }
+        }
+        return list;
+    }
+
+    /** 영화 상세(기본 정보, 장르, 감독, 주요 출연). 없으면 null. 티어 정보는 Service가 붙인다 */
+    public MovieDetail findDetail(int id) throws SQLException {
+        try (Connection conn = DBUtil.getConnection()) {
+            MovieDetail d;
+            try (PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM movies WHERE id = ?")) {
+                pstmt.setInt(1, id);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    if (!rs.next()) {
+                        return null;
+                    }
+                    d = new MovieDetail();
+                    d.setId(rs.getInt("id"));
+                    d.setTitle(rs.getString("title"));
+                    d.setOriginalTitle(rs.getString("original_title"));
+                    d.setOriginalLanguage(rs.getString("original_language"));
+                    Date date = rs.getDate("release_date");
+                    d.setReleaseDate(date == null ? null : date.toLocalDate());
+                    int year = rs.getInt("release_year");
+                    d.setYear(rs.wasNull() ? null : year);
+                    int runtime = rs.getInt("runtime");
+                    d.setRuntime(rs.wasNull() ? null : runtime);
+                    d.setOverview(rs.getString("overview"));
+                    d.setPosterPath(rs.getString("poster_path"));
+                    d.setBackdropPath(rs.getString("backdrop_path"));
+                    d.setImdbId(rs.getString("imdb_id"));
+                    d.setTmdbVoteAverage(rs.getDouble("vote_average"));
+                    d.setTmdbVoteCount(rs.getInt("vote_count"));
+                }
+            }
+            try (PreparedStatement pstmt = conn.prepareStatement(
+                    "SELECT g.id, g.name FROM movie_genres mg JOIN genres g ON g.id = mg.genre_id "
+                    + "WHERE mg.movie_id = ? ORDER BY g.id")) {
+                pstmt.setInt(1, id);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        d.getGenres().add(new Genre(rs.getInt(1), rs.getString(2)));
+                    }
+                }
+            }
+            try (PreparedStatement pstmt = conn.prepareStatement(
+                    "SELECT p.id, p.name, p.profile_path, mc.role FROM movie_credits mc "
+                    + "JOIN people p ON p.id = mc.person_id WHERE mc.movie_id = ? "
+                    + "ORDER BY mc.role = 'CAST', mc.cast_order, p.id")) {
+                pstmt.setInt(1, id);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        PersonRef p = new PersonRef(rs.getInt(1), rs.getString(2), rs.getString(3));
+                        if ("DIRECTOR".equals(rs.getString(4))) {
+                            d.getDirectors().add(p);
+                        } else {
+                            d.getCast().add(p);
+                        }
+                    }
+                }
+            }
+            return d;
+        }
+    }
+
+    public boolean exists(int id) throws SQLException {
+        return !existingIds(List.of(id)).isEmpty();
+    }
+
+    /** 주어진 id 중 DB에 있는 것 */
+    public Set<Integer> existingIds(List<Integer> ids) throws SQLException {
+        Set<Integer> found = new HashSet<>();
+        if (ids.isEmpty()) {
+            return found;
+        }
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(
+                 "SELECT id FROM movies WHERE id IN (" + placeholders(ids.size()) + ")")) {
+            bind(pstmt, new ArrayList<>(ids));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    found.add(rs.getInt(1));
+                }
+            }
+        }
+        return found;
+    }
+
+    /** DB에 있는 제작 언어와 편수(많은 순) */
+    public List<LanguageCount> findLanguages() throws SQLException {
+        List<LanguageCount> list = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT original_language, COUNT(*) FROM movies "
+                 + "GROUP BY original_language ORDER BY COUNT(*) DESC, original_language")) {
+            while (rs.next()) {
+                String code = rs.getString(1);
+                list.add(new LanguageCount(code, languageName(code), rs.getInt(2)));
+            }
+        }
+        return list;
+    }
+
+    /** 영화 요약 목록에 장르 이름을 채운다 */
+    public void fillGenres(Connection conn, List<MovieSummary> items) throws SQLException {
+        if (items.isEmpty()) {
+            return;
+        }
+        Map<Integer, MovieSummary> byId = new HashMap<>();
+        for (MovieSummary s : items) {
+            byId.put(s.getId(), s);
+        }
+        String sql = "SELECT mg.movie_id, g.name FROM movie_genres mg JOIN genres g ON g.id = mg.genre_id "
+            + "WHERE mg.movie_id IN (" + placeholders(byId.size()) + ") ORDER BY mg.movie_id, g.id";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            bind(pstmt, new ArrayList<>(byId.keySet()));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    byId.get(rs.getInt(1)).getGenres().add(rs.getString(2));
+                }
+            }
+        }
+    }
+
+    static MovieSummary mapSummary(ResultSet rs) throws SQLException {
+        MovieSummary s = new MovieSummary();
+        s.setId(rs.getInt("id"));
+        s.setTitle(rs.getString("title"));
+        s.setOriginalTitle(rs.getString("original_title"));
+        int year = rs.getInt("release_year");
+        s.setYear(rs.wasNull() ? null : year);
+        Date date = rs.getDate("release_date");
+        s.setReleaseDate(date == null ? null : date.toLocalDate());
+        s.setPosterPath(rs.getString("poster_path"));
+        s.setOriginalLanguage(rs.getString("original_language"));
+        int count = rs.getInt("cnt");
+        s.setTierCount(count);
+        double avg = rs.getDouble("avg_score");
+        if (!rs.wasNull() && count >= TierStats.MIN_COUNT_FOR_AVERAGE) {
+            s.setAvgScore(TierScale.round1(avg));
+            s.setAvgTier(TierScale.tierOfAverage(avg));
+        }
+        return s;
+    }
+
+    /** 언어 코드의 한국어 이름(ko → 한국어). 모르는 코드는 코드 그대로 */
+    static String languageName(String code) {
+        if (code == null || code.equals("xx")) {
+            return "언어 없음";
+        }
+        String name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.KOREAN);
+        return (name == null || name.isBlank() || name.equals(code)) ? code : name;
+    }
+
+    /** LIKE 검색어의 %, _ 를 글자 그대로 찾도록 이스케이프 */
+    static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    static String placeholders(int n) {
+        return String.join(", ", Collections.nCopies(n, "?"));
+    }
+
+    static void bind(PreparedStatement pstmt, List<Object> params) throws SQLException {
+        for (int i = 0; i < params.size(); i++) {
+            pstmt.setObject(i + 1, params.get(i));
+        }
     }
 
     /** 한국어 제목이 비어 있으면 원제를 쓴다(BR-40) */

@@ -4,6 +4,7 @@ package com.movietier.service;
 import com.movietier.model.tmdb.TmdbGenreList;
 import com.movietier.model.tmdb.TmdbMovieDetail;
 import com.movietier.model.tmdb.TmdbPage;
+import com.movietier.model.tmdb.TmdbPerson;
 import com.movietier.util.AppConfig;
 import com.movietier.util.JsonUtil;
 
@@ -69,6 +70,22 @@ public class TmdbApiService {
         return get("/movie/" + movieId,
             Map.of("append_to_response", "credits,watch/providers"),
             TmdbMovieDetail.class);
+    }
+
+    /** search/movie: 제목으로 영화 검색 */
+    public TmdbPage searchMovie(String query, int page) throws TmdbException {
+        return get("/search/movie", Map.of("query", query, "page", String.valueOf(page),
+            "include_adult", "false"), TmdbPage.class);
+    }
+
+    /** search/person: 이름으로 인물 검색 */
+    public TmdbPerson.Page searchPerson(String query) throws TmdbException {
+        return get("/search/person", Map.of("query", query, "include_adult", "false"), TmdbPerson.Page.class);
+    }
+
+    /** person/{id}?append_to_response=movie_credits: 인물과 그 인물의 영화 */
+    public TmdbPerson.Detail personWithMovies(int personId) throws TmdbException {
+        return get("/person/" + personId, Map.of("append_to_response", "movie_credits"), TmdbPerson.Detail.class);
     }
 
     /** GET 요청을 보내고 JSON 응답을 type 객체로 바꾼다 */

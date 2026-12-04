@@ -215,10 +215,21 @@ public class CollectService {
 
     /** 영화 한 편의 상세를 받아 저장한다. 저장한 감독 수를 돌려준다 */
     public int saveDetail(int movieId) throws TmdbException, SQLException {
-        TmdbMovieDetail detail = tmdb.movieDetail(movieId);
+        return storeDetail(tmdb.movieDetail(movieId), null);
+    }
+
+    /**
+     * 받아 둔 상세 응답을 한 트랜잭션으로 저장한다. 저장한 감독 수를 돌려준다.
+     * insertSource가 있으면 DB에 없던 영화를 그 출처(SEARCH)로 먼저 넣는다(BR-48)
+     */
+    public int storeDetail(TmdbMovieDetail detail, String insertSource) throws SQLException {
+        int movieId = detail.getId();
         try (Connection conn = DBUtil.getConnection()) {
             conn.setAutoCommit(false);
             try {
+                if (insertSource != null) {
+                    movieDAO.upsertBasic(conn, detail, insertSource);
+                }
                 movieDAO.updateDetail(conn, detail);
                 int directors = personDAO.replaceCredits(conn, movieId, detail.getCredits());
                 List<TmdbWatchProviders.Provider> kr = detail.getWatchProviders() == null
