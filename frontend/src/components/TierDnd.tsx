@@ -5,6 +5,7 @@ import {
   useSensors, type CollisionDetection,
 } from '@dnd-kit/core';
 import { useEffect, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import type { MovieSummary, TierLetter } from '../api/types';
 import { TIERS } from '../api/types';
 import Poster from './Poster';
@@ -98,10 +99,12 @@ interface PickerProps {
   onRemove?: () => void;
   onSkip?: () => void;
   onClose: () => void;
+  /** 선택창에서 상세 화면으로 가는 링크를 보여줄지 */
+  showDetail?: boolean;
 }
 
 /** 휴대폰 대체 방법: 포스터를 누르면 S~D를 고르는 선택창 */
-export function TierPicker({ movie, current, onPick, onRemove, onSkip, onClose }: PickerProps) {
+export function TierPicker({ movie, current, onPick, onRemove, onSkip, onClose, showDetail }: PickerProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -118,6 +121,7 @@ export function TierPicker({ movie, current, onPick, onRemove, onSkip, onClose }
             <div className="fw-bold">{movie.title}</div>
             <div className="small text-body-secondary">{movie.year ?? ''} {movie.genres.slice(0, 3).join(' · ')}</div>
             <div className="small text-body-secondary mt-1">{current ? '지금 ' + current + ' 티어' : '이 영화를 몇 티어로 볼까요?'}</div>
+            {showDetail && <Link className="small" to={'/movies/' + movie.id}>상세 보기</Link>}
           </div>
         </div>
         <div className="tier-picker-buttons mb-3">

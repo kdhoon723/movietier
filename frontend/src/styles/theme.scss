@@ -329,6 +329,10 @@ body {
   }
 }
 
+@include media-breakpoint-down(md) {
+  .chip-scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .3rem; .chip { flex: 0 0 auto; } }
+}
+
 // 13. 카드·패널
 .panel {
   background: $mt-surface;
