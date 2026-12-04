@@ -483,6 +483,24 @@ body {
   }
 }
 
+// 상세의 내 티어 버튼
+.tier-choice {
+  min-width: 3rem;
+  height: 2.75rem;
+  border: 1px solid $mt-border;
+  border-radius: $border-radius;
+  background: $mt-surface-2;
+  color: $mt-text;
+  font-weight: 800;
+  font-size: 1.1rem;
+  &:hover:not(:disabled):not(.selected) { border-color: $mt-accent; }
+  &.selected { color: #111; border-color: transparent; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85) inset; }
+  &:disabled { opacity: .6; }
+}
+@each $t, $c in (S: $mt-tier-s, A: $mt-tier-a, B: $mt-tier-b, C: $mt-tier-c, D: $mt-tier-d) {
+  .tier-choice.selected.tier-bg-#{$t} { background: $c; }
+}
+
 // 17. 점수 카드(상세)
 .score-card {
   height: 100%;

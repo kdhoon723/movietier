@@ -125,7 +125,8 @@ export interface TmdbSearchItem {
 
 export interface TmdbSearchResult {
   type: 'movie' | 'person';
-  person: PersonRef | null;
+  /** type=person일 때 가장 잘 맞는 인물 이름 */
+  person: string | null;
   inDbCount: number;
   items: TmdbSearchItem[];
 }
