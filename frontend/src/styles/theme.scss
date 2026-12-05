@@ -306,7 +306,10 @@ body {
 .chip-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: .4rem;
+  // 칩 옆 "선택 지우기" 같은 버튼이 줄어들며 여러 줄로 접혀 줄 높이를 키우지 않게
+  > .btn { flex: 0 0 auto; white-space: nowrap; }
 }
 .chip {
   display: inline-flex;

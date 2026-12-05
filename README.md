@@ -122,7 +122,7 @@ movietier/
 |---|---|
 | [requirements.md](docs/requirements.md) | 요구사항 명세: 기능·비기능 요구사항, 업무 규칙, 예외, 인수 기준 |
 | [design.md](docs/design.md) | 설계: 구조, 클래스, DB, API, 화면, 계산식, 외부 API 정리 |
-| [test-cases.md](docs/test-cases.md) | 테스트 케이스 135개 |
+| [test-cases.md](docs/test-cases.md) | 테스트 케이스 136개 |
 | [test-results.md](docs/test-results.md) | 테스트 실행 결과 |
 | [troubleshooting.md](docs/troubleshooting.md) | 개발 중 겪은 오류와 해결 |
 | [review-notes.md](docs/review-notes.md) | AI가 만든 설계·코드를 확인하고 고친 사례 |
