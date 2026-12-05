@@ -224,6 +224,7 @@
 |---|---|---|---|---|---|---|
 | TC-92 | NFR-05, 배포 | - | 로그인 응답 헤더 | X-Forwarded-Proto: https 있음/없음 | 있으면 Secure; HttpOnly; SameSite=Lax, 없으면 Secure 없음 | API |
 | TC-94 | NFR-01 | - | GET /api/health | - | status ok, db ok | API |
+| TC-102 | NFR-04, 배포 | 개발 Tomcat | GET /, /recommend, /movies/603, /assets/index-*.js, /api/health 응답 헤더 | - | 앞의 세 개는 Cache-Control: no-cache, /assets는 public, max-age=31536000, immutable, API는 no-store | API |
 | TC-95 | NFR-07, AC-N07 | 시연 데이터 | 탐색 3종·추천 2종 각 5회 curl -w | - | 탐색 1초, 추천 2초 안 | API |
 | TC-98 | NFR-01, AC-N01 | target, node_modules, dist 없음 | mvn package | - | 성공, WAR에 index.html·assets/app.css·context.xml 포함 | 도구 |
 | UI-37 | AC-N01 | WAR 배포 | /movies/603 새로고침 | - | React 화면이 열림 | 화면 |

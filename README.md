@@ -89,8 +89,8 @@ curl http://172.17.0.1:8795/api/health        # 4. 확인
 
 ### 5. 테스트
 ```bash
-mvn test                 # JUnit 36개(점수 계산, TMDB 재시도, 파싱, 수집 규칙 등)
-scripts/tc-api.sh        # API 테스트 케이스 70개(curl). 개발 Tomcat 실행·시연 데이터 적재 상태에서
+mvn test                 # JUnit 37개(점수 계산, TMDB 재시도, 파싱, 수집 규칙 등)
+scripts/tc-api.sh        # API 테스트 케이스 71개(curl). 개발 Tomcat 실행·시연 데이터 적재 상태에서
 scripts/tc-env.sh        # 키 없음·잘못된 키·DB 연결 실패·캐시 테스트(설정을 바꿔 개발 Tomcat을 다시 시작한 뒤 되돌림)
 ```
 
@@ -122,7 +122,7 @@ movietier/
 |---|---|
 | [requirements.md](docs/requirements.md) | 요구사항 명세: 기능·비기능 요구사항, 업무 규칙, 예외, 인수 기준 |
 | [design.md](docs/design.md) | 설계: 구조, 클래스, DB, API, 화면, 계산식, 외부 API 정리 |
-| [test-cases.md](docs/test-cases.md) | 테스트 케이스 136개 |
+| [test-cases.md](docs/test-cases.md) | 테스트 케이스 137개 |
 | [test-results.md](docs/test-results.md) | 테스트 실행 결과 |
 | [troubleshooting.md](docs/troubleshooting.md) | 개발 중 겪은 오류와 해결 |
 | [review-notes.md](docs/review-notes.md) | AI가 만든 설계·코드를 확인하고 고친 사례 |

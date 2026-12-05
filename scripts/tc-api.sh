@@ -331,6 +331,12 @@ check TC-93 "SQL 특수문자 검색어는 글자 그대로 검색" "$( [ "$STAT
 req GET /api/health
 check TC-94 "상태 확인" "$( [ "$(j .status)" = ok ] && [ "$(j .db)" = ok ] && echo 1 || echo 0)" "$(cat "$WORK/body")"
 
+# 캐시 헤더: 첫 화면·React 경로는 매번 확인(no-cache), 해시 붙은 /assets/* 는 1년, API는 no-store 그대로
+cc() { curl -s -D - -o /dev/null "$B$1" | tr -d '\r' | grep -i '^cache-control:' | sed 's/^[^:]*: //I'; }
+JS="$(curl -s "$B/" | grep -o '/assets/index-[^"]*\.js' | head -1)"
+C1="$(cc /)"; C2="$(cc /recommend)"; C3="$(cc /movies/603)"; C4="$(cc "$JS")"; C5="$(cc /api/health)"
+check TC-102 "캐시 헤더: index.html·React 경로 no-cache, /assets 1년, API no-store" "$( [ "$C1" = no-cache ] && [ "$C2" = no-cache ] && [ "$C3" = no-cache ] && [ "$C4" = 'public, max-age=31536000, immutable' ] && [ "$C5" = no-store ] && echo 1 || echo 0)" "/ → $C1, /recommend → $C2, /movies/603 → $C3, $JS → $C4, /api/health → $C5"
+
 # 응답 시간(AC-N07): 탐색 1초, 추천 2초 안. 각각 5번 재서 가장 느린 값으로 판정
 tmax() { local m=0 v; for _ in 1 2 3 4 5; do v="$(curl -s -o /dev/null -w '%{time_total}' -b "${2:-$WORK/none}" "$B$1")"; m="$(awk -v a="$m" -v b="$v" 'BEGIN{print (b>a)?b:a}')"; done; echo "$m"; }
 E1="$(tmax '/api/movies?sort=avgTier')"; E2="$(tmax "/api/movies?genre=$GID&decade=2010&lang=ja&sort=release")"; E3="$(tmax '/api/movies?q=%EA%B8%B0%EC%83%9D%EC%B6%A9')"

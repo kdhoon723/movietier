@@ -11,18 +11,20 @@
 
 | 구분 | TC 수 | 통과 | 실패 |
 |---|---|---|---|
-| API | 70 | 70 | 0 |
+| API | 71 | 71 | 0 |
 | 설정 | 11 | 11 | 0 |
 | 화면 | 48 | 48 | 0 |
 | JUnit | 3 | 3 | 0 |
 | 도구 | 4 | 4 | 0 |
-| 합계 | 136 | 136 | 0 |
+| 합계 | 137 | 137 | 0 |
 
-JUnit TC 3개는 테스트 메서드 36개를 묶은 것이다(TasteMathTest 13, TmdbRetryTest 6, 나머지 17).
+JUnit TC 3개는 테스트 메서드 37개를 묶은 것이다(TasteMathTest 13, TmdbRetryTest 6, 나머지 18).
 
 온보딩 정렬과 시연 데이터 규칙을 바꾼 뒤(review-notes.md 2번) `mvn test`(32개)와 `scripts/tc-api.sh`(70개, 새 TC-100·101 포함)를 다시 돌려 모두 통과했다. 시연 데이터가 바뀌었으므로 시연 데이터 TC(TC-86, TC-89, TC-100)는 바뀐 뒤 값을 적었다. 그 전에 실행한 화면 TC(UI-01~37)의 수치(일치도, 추천 편수 등)는 바뀌기 전 데이터 기준이다. UI-08은 비슷한 사용자가 없을 때의 대체 화면(EX-E12) 확인이고, 이 화면은 지금도 같은 조건(아무도 안 매긴 영화만 매긴 경우, TC-58)에서 나온다.
 
 화면 구성 정리·휴대폰 화면 변경 뒤에 `mvn test`(36개)와 `scripts/tc-api.sh`(70개)를 다시 돌려 모두 통과했고, 바뀐 화면을 쓰는 화면 TC(UI-09, 23, 26, 30, 33, 34, 35)는 새 화면에서 다시 실행해 결과를 바꿔 적었다. 새 화면 TC는 UI-41~48이다.
+
+배포 뒤 휴대폰 브라우저가 예전 index.html을 캐시에서 꺼내 써 새 화면이 안 보이는 문제가 있었다. index.html과 React 경로에 Cache-Control이 없어 브라우저가 Last-Modified로 알아서 캐시했기 때문이다. `SpaFallbackFilter`가 첫 화면·React 경로에는 `no-cache`(매번 서버에 확인, 바뀌지 않았으면 304), 이름에 해시가 붙은 `/assets/*`에는 `public, max-age=31536000, immutable`을 붙이게 고쳤다. API는 원래대로 `no-store`다. `curl -I`로 확인할 수 있게 React 경로 폴백은 HEAD도 받는다. 고친 뒤 `mvn test` 37개와 `scripts/tc-api.sh` 71개(새 TC-102 포함)가 모두 통과했다.
 
 보고서 화면을 찍다가 탐색 화면 언어 드롭다운에 "cn (11)"처럼 코드가 그대로 보이는 것을 찾았다. cn은 TMDB가 광둥어에 쓰는 코드로 Java Locale이 이름을 모른다. `MovieDAO.languageName`에 TMDB 전용 코드(cn → 광둥어)를 두고, 그래도 이름이 없는 코드는 "기타(코드)"로 보이게 고쳤다. `MovieDAOTest` 4개를 더해 `mvn test` 36개가 모두 통과했고, 개발 서버에서 `/api/languages` 33개 모두 코드가 아닌 이름으로 나오고 탐색 드롭다운에 "광둥어 (11)"이 보이는 것, `lang=cn` 필터 결과 11편을 확인했다.
 
@@ -275,8 +277,9 @@ JUnit TC 3개는 테스트 메서드 36개를 묶은 것이다(TasteMathTest 13,
 |---|---|---|
 | TC-92 | 통과 | X-Forwarded-Proto: https → JSESSIONID=…; Path=/; Secure; HttpOnly; SameSite=Lax / 헤더 없음 → Secure 없음 |
 | TC-94 | 통과 | {"status":"ok","db":"ok"} |
+| TC-102 | 통과 | / → no-cache, /recommend → no-cache, /movies/603 → no-cache, /assets/index-Bb-Hv0fJ.js → public, max-age=31536000, immutable, /api/health → no-store. If-None-Match로 /recommend 다시 요청하면 304 |
 | TC-95 | 통과 | 탐색 평균순 0.007807s, 필터 0.004743s, 제목 0.006495s / 추천 0.014134s, OTT 필터 추천 0.017271s (영화 3682편, 티어 2885건) |
 | TC-98 | 통과 | target·node_modules·dist를 지우고 mvn package exit 0(11초), JUnit 32개 통과, WAR 11.3MB에 index.html·assets/app.css·META-INF/context.xml·ApiNotFoundServlet 포함 |
 | UI-37 | 통과 | 새로고침 후 제목 "매트릭스" |
-| TC-J3 | 통과 | 나머지 7개 클래스 17개 통과. 전체 JUnit 36개, 실패 0 (MovieDAOTest 4개는 아래 언어 이름 수정 때 추가) |
+| TC-J3 | 통과 | 나머지 7개 클래스 18개 통과. 전체 JUnit 37개, 실패 0(SpaFallbackFilterTest 캐시 헤더 1개 추가) (MovieDAOTest 4개는 아래 언어 이름 수정 때 추가) |
 | TC-99 | 통과 | server.xml에 address="172.17.0.1" port="8795", shutdown 8796 치환 확인. 개발 포트로 바꿔 실행하니 /api/health 200, /movies/603 200, https 헤더 로그인 쿠키에 Secure, SIGTERM 4초 안 정상 종료 |

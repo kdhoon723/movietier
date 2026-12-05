@@ -1,7 +1,9 @@
 //20241476-김도훈-(2026-12-05)
 package com.movietier.filter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ class SpaFallbackFilterTest {
         assertTrue(SpaFallbackFilter.isSpaRoute("GET", "/u/dohun_web"));
         assertTrue(SpaFallbackFilter.isSpaRoute("GET", "/me/tiers"));
         assertTrue(SpaFallbackFilter.isSpaRoute("GET", "/login"));
+        assertTrue(SpaFallbackFilter.isSpaRoute("HEAD", "/recommend"));
     }
 
     @Test
@@ -25,5 +28,17 @@ class SpaFallbackFilterTest {
         assertFalse(SpaFallbackFilter.isSpaRoute("GET", "/assets/app.css"));
         assertFalse(SpaFallbackFilter.isSpaRoute("GET", "/favicon.svg"));
         assertFalse(SpaFallbackFilter.isSpaRoute("POST", "/movies/603"));
+    }
+
+    @Test
+    void 첫_화면은_매번_확인하고_해시_파일은_오래_캐시한다() {
+        assertEquals("no-cache", SpaFallbackFilter.cacheControl("GET", "/"));
+        assertEquals("no-cache", SpaFallbackFilter.cacheControl("GET", "/index.html"));
+        assertEquals("no-cache", SpaFallbackFilter.cacheControl("GET", "/recommend"));
+        assertEquals("no-cache", SpaFallbackFilter.cacheControl("HEAD", "/movies/603"));
+        assertEquals("public, max-age=31536000, immutable", SpaFallbackFilter.cacheControl("GET", "/assets/index-Bb-Hv0fJ.js"));
+        assertNull(SpaFallbackFilter.cacheControl("GET", "/api/movies"));
+        assertNull(SpaFallbackFilter.cacheControl("GET", "/admin/collect"));
+        assertNull(SpaFallbackFilter.cacheControl("POST", "/recommend"));
     }
 }
