@@ -11,17 +11,17 @@
 |---|---|---|
 | ![메인](docs/report/screen-main.png) | ![상세](docs/report/screen-detail.png) | ![추천](docs/report/screen-recommend-ott.png) |
 
-다른 화면(온보딩, 내 티어표, 취향 일치도, 취향 분석, 탐색, 관리자 수집)은 [docs/report/](docs/report/)에 있습니다.
+다른 화면(온보딩, 내 티어표, 취향 일치도, 취향 분석, 탐색, 관리자 수집)은 [docs/report/](docs/report/), 휴대폰 화면은 [docs/screenshots/](docs/screenshots/)의 `mobile-*.png`에 있습니다.
 
 ## 주요 기능
 
 | 기능 | 설명 |
 |---|---|
-| 티어 매기기 | 포스터를 S~D 칸에 끌어 놓거나 눌러서 고릅니다. 가입하면 온보딩에서 많이 매긴 영화 30편이 나오고, 10편을 매기면 예상 티어와 추천이 열립니다. |
+| 티어 매기기 | 포스터를 S~D 칸에 끌어 놓거나 눌러서 고릅니다. 가입하면 온보딩에서 많이 매긴 영화 30편이 나오고, 10편을 매기면 예상 티어와 추천이 열립니다. 그 뒤에도 내 티어 화면의 "더 매기기"에서 같은 목록으로 계속 매깁니다. |
 | 나에게 맞는 예상 티어 | 사용자마다 평균을 뺀 점수로 유사도를 구해 비슷한 사용자(최대 20명)를 고르고, 그들의 평가를 가중 평균해 예상 티어와 근거 인원을 보여줍니다. |
 | 추천과 OTT 필터 | 비슷한 사용자들이 좋게 본 영화를 예상 점수순으로 최대 30편 추천합니다. 장르와 국내 정액제 OTT(넷플릭스, 티빙 등)로 거를 수 있습니다. |
 | 영화 탐색·상세 | 제목·인물 검색, 장르·연대·언어 필터, 정렬. 상세에는 우리 평균·나의 예상·외부 평점 세 점수와 국내 OTT가 나옵니다. DB에 없는 영화는 TMDB에서 찾아 추가합니다. |
-| 취향 비교·공유 | 다른 사용자와의 취향 일치도(%)와 티어표, 내 취향 분석(장르·감독·연대별 후한 정도), 티어표 링크·PNG 공유. |
+| 취향 비교·공유 | 다른 사용자와의 취향 일치도(%)와 티어표, 내 티어 화면의 취향 분석 탭(장르·감독·연대별 후한 정도), 티어표 링크·PNG 공유. |
 | 관리자 수집(JSP) | `/admin/collect`에서 수집 통계와 기록을 보고, 최신 영화 수집을 실행합니다. |
 
 ## 기술 스택
@@ -44,7 +44,16 @@
   - `MDBLIST_API_KEY`: MDBList API 키
   - `DB_URL`, `DB_USER`, `DB_PASSWORD`: MySQL 접속 정보
 
-### 2. DB 만들기와 데이터 수집
+### 2. DB 준비
+
+**방법 A. 제출용 SQL 한 번으로 준비(권장).** [db/movietier_dump.sql](db/movietier_dump.sql)에는 DB 생성(`CREATE DATABASE IF NOT EXISTS movietier`), 테이블 11개, 영화 3,682편과 감독·출연·장르·국내 OTT, 테스트 사용자 20명과 티어, 보고서용 계정 `report_demo`, 관리자 `admin`이 들어 있습니다. 비밀번호는 BCrypt 해시만 들어 있습니다.
+```bash
+mysql -u <사용자> -p < db/movietier_dump.sql     # 같은 이름의 테이블이 있으면 지우고 다시 만든다
+```
+- 시연 계정 `report_demo`(표시 이름 "도훈")의 비밀번호는 구현보고서에 적어 두었습니다. 저장소에는 넣지 않습니다.
+- 덤프를 다시 만들 때: `MOVIETIER_ENV=/path/to/movietier.env scripts/db-dump.sh`(테스트 사용자·report_demo·admin만 넣는다)
+
+**방법 B. 빈 DB에 직접 수집.**
 ```bash
 mysql -u <사용자> -p movietier < db/schema.sql
 
@@ -53,7 +62,7 @@ mvn -q -DskipFrontend=true compile exec:java -Dexec.args=initial   # 목록 수�
 mvn -q -DskipFrontend=true compile exec:java -Dexec.args=detail    # 상세 보강(감독·출연·국내 OTT·IMDb ID)
 mvn -q -DskipFrontend=true compile exec:java -Dexec.mainClass=com.movietier.tool.DemoSeedMain   # 시연용 테스트 사용자 20명과 티어
 ```
-관리자 지정: 화면에서 가입한 뒤 `db/admin.sql`의 아이디를 바꿔 실행합니다.
+방법 B에서 관리자 지정: 화면에서 가입한 뒤 `db/admin.sql`의 아이디를 바꿔 실행합니다.
 
 ### 3. 로컬 개발
 ```bash
@@ -90,9 +99,9 @@ scripts/tc-env.sh        # 키 없음·잘못된 키·DB 연결 실패·캐시 �
 ```
 movietier/
 ├── pom.xml                      Maven(war, npm 빌드 포함)
-├── db/                          schema.sql(테이블 11개), admin.sql
+├── db/                          movietier_dump.sql(제출용 DB), schema.sql(테이블 11개), admin.sql
 ├── deploy/movietier.service     systemd 사용자 서비스
-├── scripts/                     dev-tomcat · prod-setup · tc-api · tc-env
+├── scripts/                     dev-tomcat · prod-setup · tc-api · tc-env · db-dump
 ├── src/main/java/com/movietier/
 │   ├── controller/              Servlet 9개 (/api/*, /admin/collect)
 │   ├── service/                 업무 규칙·계산·외부 API 13개
@@ -103,7 +112,7 @@ movietier/
 │   └── tool/                    CollectMain, DemoSeedMain(명령줄 도구)
 ├── src/main/webapp/             META-INF/context.xml, WEB-INF/web.xml, WEB-INF/views/admin/*.jsp
 ├── src/test/java/               JUnit
-├── frontend/                    React + TypeScript (pages 12개, components 13개, api, styles)
+├── frontend/                    React + TypeScript (pages 13개, components 14개, hooks, api, styles)
 └── docs/                        문서, 보고서 자료(report/), 화면 기록(screenshots/)
 ```
 
@@ -113,7 +122,7 @@ movietier/
 |---|---|
 | [requirements.md](docs/requirements.md) | 요구사항 명세: 기능·비기능 요구사항, 업무 규칙, 예외, 인수 기준 |
 | [design.md](docs/design.md) | 설계: 구조, 클래스, DB, API, 화면, 계산식, 외부 API 정리 |
-| [test-cases.md](docs/test-cases.md) | 테스트 케이스 128개 |
+| [test-cases.md](docs/test-cases.md) | 테스트 케이스 135개 |
 | [test-results.md](docs/test-results.md) | 테스트 실행 결과 |
 | [troubleshooting.md](docs/troubleshooting.md) | 개발 중 겪은 오류와 해결 |
 | [review-notes.md](docs/review-notes.md) | AI가 만든 설계·코드를 확인하고 고친 사례 |

@@ -48,7 +48,7 @@
 | DAO `com.movietier.dao` | JDBC와 PreparedStatement로 SQL을 실행한다. `MovieDAO`(영화 저장·검색·필터), `TierDAO`(티어 저장·집계·온보딩 후보), `UserDAO`, `GenreDAO`, `PersonDAO`, `WatchProviderDAO`, `ExternalRatingDAO`, `CollectLogDAO`(수집 기록, 동시 실행 방지), `StatsDAO`(관리자 통계). 9개 |
 | Service `com.movietier.service` | 업무 규칙과 계산, 외부 API 연동. `TmdbApiService`·`MdbListApiService`(외부 API 호출·재시도·Gson 파싱), `CollectService`(초기·최신 수집, 상세 보강), `TierService`, `MovieService`, `ExternalInfoService`(OTT·외부 평점 캐시), `PredictionService`, `RecommendService`, `TasteService`(취향 분석), `TasteEngine`·`TasteMath`(유사도·예상 점수·일치도 계산), `AuthService`, `DemoDataService`(시연 데이터). 13개 |
 | JSP `src/main/webapp/WEB-INF/views/admin` | `collect.jsp`: 관리자 수집 화면. 통계 카드와 수집 기록 표를 서버에서 그린다(JSTL `c:forEach`, `fmt:formatNumber`, CSRF 토큰 hidden 필드). `error403.jsp`: 관리자가 아닐 때 |
-| React 화면 `frontend/src` | `pages/`(화면 12개: 홈, 탐색, 영화 상세, 온보딩, 추천, 내 티어표, 다른 사람 티어표, 사용자 목록, 취향 분석, 로그인, 가입, 404), `components/`(티어 보드 `TierDnd`, `MovieCard`, `Distribution` 등 13개), `api/`(`client.ts`: fetch로 `/api/*` 호출, `types.ts`: 응답 타입) |
+| React 화면 `frontend/src` | `pages/`(화면 파일 13개: 홈, 탐색, 영화 상세, 온보딩, 추천, 내 티어(`MePage`와 티어표·취향 분석 탭 `MyTiersTab`·`TasteTab`), 다른 사람 티어표, 사용자 목록, 로그인, 가입, 404), `components/`(티어 보드 `TierDnd`, 아직 안 매긴 영화 목록 `UnratedPool`, `MovieCard`, `Distribution` 등 14개), `hooks/`(`useAsync`, `useUnrated`, `useMediaQuery`), `api/`(`client.ts`: fetch로 `/api/*` 호출, `types.ts`: 응답 타입) |
 | 기타 | `filter/`(`EncodingFilter`: UTF-8, `SpaFallbackFilter`: React 주소를 index.html로), `util/`(`DBUtil`, `AppConfig`: 설정 파일에서 키 읽기, `JsonUtil`, `TierScale`: S~D ↔ 5~1), `tool/`(`CollectMain`: 초기 수집, `DemoSeedMain`: 시연 데이터. `mvn exec:java`로 실행) |
 
 ## 3.1 API 조사
@@ -239,13 +239,13 @@
 | 인물·연결 | 인물 10,410명, 영화-인물 22,230행, 영화-장르 9,617행 |
 | 사용자·티어 | 사용자 22명(관리자 1, 테스트 사용자 20, 보고서용 회원 1), 티어 2,316건(테스트 사용자 2,301 + 회원 15) |
 | 시연 데이터 | 취향 그룹 5개 × 4명, 각 82~194편. 평균 일치도: 같은 그룹 88.6%, 다른 그룹 48.4% |
-| 테스트 케이스 | 128개 모두 통과: API 70(curl), 설정 11, 화면 40(Playwright), JUnit 3묶음, 명령줄 도구 4 (`docs/test-results.md`) |
+| 테스트 케이스 | 135개 모두 통과: API 70(curl), 설정 11, 화면 47(Playwright), JUnit 3묶음, 명령줄 도구 4 (`docs/test-results.md`) |
 | 단위 테스트 | JUnit 9개 클래스, 테스트 36개, 실패 0 |
 | 테스트 중 찾아 고친 문제 | 4건(추천 0편 대체 목록, 없는 API 주소 JSON 404, 관리자 화면 숫자 형식, TMDB 키 없음 안내) + 새 사용자 추천 보강 |
 | 응답 시간(TC-95, 5회 중 최댓값) | 탐색 0.005~0.008초, 추천 0.014초, OTT 필터 추천 0.019초 (영화 3,682편·티어 2,885건 상태) |
 | 빌드 | `mvn package` 한 번으로 React 빌드 포함 WAR(약 11.3MB) |
 | 배포 | https://movietier.kdhoon.me (Tomcat 11, systemd 사용자 서비스, Cloudflare 터널, https일 때 세션 쿠키 Secure) |
-| 코드 규모 | Java 소스 67개(Servlet 9, Service 13, DAO 9, Model 26, Filter 2, Util 6, Tool 2), React 화면 12개·컴포넌트 13개, 커밋 23개 |
+| 코드 규모 | Java 소스 67개(Servlet 9, Service 13, DAO 9, Model 26, Filter 2, Util 6, Tool 2), React 화면 파일 13개·컴포넌트 14개 |
 
 ## 그림 넣을 위치
 
