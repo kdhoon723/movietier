@@ -22,13 +22,16 @@ import java.util.UUID;
 import org.mindrot.jbcrypt.BCrypt;
 
 /**
- * 시연 데이터(FR-50): 취향 그룹 5개 × 4명 = 테스트 사용자 20명과 그들의 티어.
+ * 시연 데이터(FR-50).
+ * 1차: 취향 그룹 5개 × 4명 = 테스트 사용자 20명. 이미 있으면 건드리지 않는다(영화가 늘어도 처음 만든 티어 그대로).
+ * 2차: DemoCrowd의 취향 묶음 13개, 105명. 매번 같은 씨앗으로 다시 계산해 사용자별로 티어를 지우고 다시 넣는다.
  * 모든 사용자는 is_demo = true이고 로그인할 수 없다(비밀번호는 아무도 모르는 임의 값의 해시).
- * 고정 난수 시드를 써서 다시 실행해도 같은 결과가 나오고, 사용자별로 티어를 지우고 다시 넣어 중복이 생기지 않는다.
+ * 고정 난수 시드를 써서 다시 실행해도 같은 결과가 나오고, 중복이 생기지 않는다.
  */
 public class DemoDataService {
 
     private static final long SEED = 20241476L;
+    private static final long CROWD_SEED = 20261205L;
 
     /**
      * 공통 영화: 투표 수 상위 전체 45편 + 한국 영화 15편 = 60편.
@@ -68,7 +71,29 @@ public class DemoDataService {
                              double mean) {
     }
 
+    /** 1차 20명(없을 때만) + 2차 105명을 만든다 */
     public List<SeededUser> seed() throws SQLException {
+        List<SeededUser> result = new ArrayList<>(seedFirst());
+        result.addAll(seedCrowd());
+        return result;
+    }
+
+    /** 2차 테스트 사용자: 개봉한 영화 전체를 후보로 DemoCrowd가 만든 티어를 사용자별로 다시 넣는다 */
+    public List<SeededUser> seedCrowd() throws SQLException {
+        List<SeededUser> result = new ArrayList<>();
+        for (DemoCrowd.Member m : DemoCrowd.generate(movieDAO.findFeaturesByVotes(Integer.MAX_VALUE, false),
+                CROWD_SEED)) {
+            int userId = ensureUser(m.username(), m.nickname());
+            userDAO.updateCreatedAt(userId, m.joinedAt());
+            tierDAO.replaceAll(userId, m.scores(), m.times());
+            result.add(new SeededUser(userId, m.username(), m.nickname(), m.persona(), m.scores().size(),
+                TasteMath.mean(m.scores())));
+        }
+        return result;
+    }
+
+    /** 1차 테스트 사용자 20명. 이미 있는 사람은 그대로 두고 목록에만 넣는다 */
+    public List<SeededUser> seedFirst() throws SQLException {
         // 평가 후보: 널리 본 영화 320편 + 한국 영화 80편. 그중 앞쪽 45편 + 한국 15편이 공통 영화
         List<MovieFeatures> global = movieDAO.findFeaturesByVotes(320, false);
         List<MovieFeatures> korean = movieDAO.findFeaturesByVotes(80, true);
@@ -98,6 +123,12 @@ public class DemoDataService {
                 watched.addAll(pickWatched(movies, group, Math.max(0, count - watched.size()), random));
                 for (MovieFeatures m : watched) {
                     scores.put(m.id(), score(m, group, bias, koreanFan, random));
+                }
+                User existing = userDAO.findByUsername(username);
+                if (existing != null && existing.getTierCount() > 0) {
+                    result.add(new SeededUser(existing.getId(), username, existing.getDisplayName(), group.label(),
+                        existing.getTierCount(), Double.NaN));
+                    continue;
                 }
                 int userId = ensureUser(username, nickname);
                 tierDAO.replaceAll(userId, scores);

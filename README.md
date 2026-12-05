@@ -46,7 +46,7 @@
 
 ### 2. DB 준비
 
-**방법 A. 제출용 SQL 한 번으로 준비(권장).** [db/movietier_dump.sql](db/movietier_dump.sql)에는 DB 생성(`CREATE DATABASE IF NOT EXISTS movietier`), 테이블 11개, 영화 3,682편과 감독·출연·장르·국내 OTT, 테스트 사용자 20명과 티어, 보고서용 계정 `report_demo`, 관리자 `admin`이 들어 있습니다. 비밀번호는 BCrypt 해시만 들어 있습니다.
+**방법 A. 제출용 SQL 한 번으로 준비(권장).** [db/movietier_dump.sql](db/movietier_dump.sql)에는 DB 생성(`CREATE DATABASE IF NOT EXISTS movietier`), 테이블 11개, 영화 6,699편과 감독·출연·장르·국내 OTT, 테스트 사용자 125명과 티어 15,552건, 보고서용 계정 `report_demo`, 관리자 `admin`이 들어 있습니다. 비밀번호는 BCrypt 해시만 들어 있습니다.
 ```bash
 mysql -u <사용자> -p < db/movietier_dump.sql     # 같은 이름의 테이블이 있으면 지우고 다시 만든다
 ```
@@ -60,7 +60,8 @@ mysql -u <사용자> -p movietier < db/schema.sql
 export MOVIETIER_ENV=/path/to/movietier.env
 mvn -q -DskipFrontend=true compile exec:java -Dexec.args=initial   # 목록 수집(인기·평점 상위·한국 영화·트렌딩)
 mvn -q -DskipFrontend=true compile exec:java -Dexec.args=detail    # 상세 보강(감독·출연·국내 OTT·IMDb ID)
-mvn -q -DskipFrontend=true compile exec:java -Dexec.mainClass=com.movietier.tool.DemoSeedMain   # 시연용 테스트 사용자 20명과 티어
+mvn -q -DskipFrontend=true compile exec:java -Dexec.args=wellknown # TMDB 투표 1,000표 이상 영화 중 없는 것 추가 + 상세 보강
+mvn -q -DskipFrontend=true compile exec:java -Dexec.mainClass=com.movietier.tool.DemoSeedMain   # 시연용 테스트 사용자 125명과 티어
 ```
 방법 B에서 관리자 지정: 화면에서 가입한 뒤 `db/admin.sql`의 아이디를 바꿔 실행합니다.
 
@@ -89,7 +90,7 @@ curl http://172.17.0.1:8795/api/health        # 4. 확인
 
 ### 5. 테스트
 ```bash
-mvn test                 # JUnit 39개(점수 계산, TMDB 재시도, 파싱, 수집 규칙 등)
+mvn test                 # JUnit 44개(점수 계산, TMDB 재시도, 파싱, 수집 규칙 등)
 scripts/tc-api.sh        # API 테스트 케이스 71개(curl). 개발 Tomcat 실행·시연 데이터 적재 상태에서
 scripts/tc-env.sh        # 키 없음·잘못된 키·DB 연결 실패·캐시 테스트(설정을 바꿔 개발 Tomcat을 다시 시작한 뒤 되돌림)
 ```
@@ -104,7 +105,7 @@ movietier/
 ├── scripts/                     dev-tomcat · prod-setup · tc-api · tc-env · db-dump
 ├── src/main/java/com/movietier/
 │   ├── controller/              Servlet 9개 (/api/*, /admin/collect)
-│   ├── service/                 업무 규칙·계산·외부 API 13개
+│   ├── service/                 업무 규칙·계산·외부 API 14개
 │   ├── dao/                     JDBC DAO 9개
 │   ├── model/                   모델 17개, tmdb/(TMDB JSON 매핑), mdblist/
 │   ├── filter/                  EncodingFilter, SpaFallbackFilter
@@ -122,7 +123,7 @@ movietier/
 |---|---|
 | [requirements.md](docs/requirements.md) | 요구사항 명세: 기능·비기능 요구사항, 업무 규칙, 예외, 인수 기준 |
 | [design.md](docs/design.md) | 설계: 구조, 클래스, DB, API, 화면, 계산식, 외부 API 정리 |
-| [test-cases.md](docs/test-cases.md) | 테스트 케이스 137개 |
+| [test-cases.md](docs/test-cases.md) | 테스트 케이스 139개 |
 | [test-results.md](docs/test-results.md) | 테스트 실행 결과 |
 | [troubleshooting.md](docs/troubleshooting.md) | 개발 중 겪은 오류와 해결 |
 | [review-notes.md](docs/review-notes.md) | AI가 만든 설계·코드를 확인하고 고친 사례 |

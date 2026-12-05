@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 시연 데이터 생성 도구(FR-50). 환경변수 MOVIETIER_ENV가 설정 파일을 가리켜야 한다.
+ * 시연 데이터 생성 도구(FR-50): 1차 20명(없을 때만) + 2차 105명. 환경변수 MOVIETIER_ENV가 설정 파일을 가리켜야 한다.
  * 실행: mvn -q compile exec:java -Dexec.mainClass=com.movietier.tool.DemoSeedMain
  */
 public class DemoSeedMain {
@@ -19,8 +19,8 @@ public class DemoSeedMain {
         int total = 0;
         for (SeededUser u : users) {
             total += u.tierCount();
-            System.out.printf("%-18s %-8s %-8s 티어 %3d편, 평균 %.2f%n",
-                u.username(), u.displayName(), u.group(), u.tierCount(), u.mean());
+            System.out.printf("%-18s %-10s %-8s 티어 %3d편, %s%n", u.username(), u.displayName(), u.group(),
+                u.tierCount(), Double.isNaN(u.mean()) ? "이미 있어 그대로 둠" : String.format("평균 %.2f", u.mean()));
         }
         System.out.println("테스트 사용자 " + users.size() + "명, 티어 " + total + "건");
         Map<String, double[]> report = service.groupMatchReport(users);

@@ -107,8 +107,29 @@ public class CollectService {
         return list;
     }
 
-    /** 목록들을 페이지별로 받아 저장하고 수집 기록을 마무리한다 */
+    /**
+     * 유명 영화 보충 수집: TMDB 투표 1,000표 이상 영화를 투표 수 순으로 끝까지 받아 DB에 없는 것만 넣고,
+     * 이어서 새로 들어온 영화의 상세를 보강한다(상세 보강은 수집 기록을 따로 남긴다)
+     */
+    public Result collectWellKnown(Integer triggeredBy) throws SQLException {
+        long logId = logDAO.startIfIdle("WELL_KNOWN", triggeredBy);
+        if (logId < 0) {
+            return new Result(-1, "BUSY", 0, 0, 0, 0, "이미 수집이 진행 중이에요");
+        }
+        Result list = collectSources(logId, List.of(new Source("투표 1,000표 이상", 500, page -> tmdb.discover(
+            Map.of("sort_by", "vote_count.desc", "vote_count.gte", "1000"), page))), true);
+        if (!"FAILED".equals(list.status())) {
+            collectDetails(triggeredBy);
+        }
+        return list;
+    }
+
     private Result collectSources(long logId, List<Source> sources) throws SQLException {
+        return collectSources(logId, sources, false);
+    }
+
+    /** 목록들을 페이지별로 받아 저장하고 수집 기록을 마무리한다. newOnly면 이미 있는 영화는 건너뛴다 */
+    private Result collectSources(long logId, List<Source> sources, boolean newOnly) throws SQLException {
         int requested = 0;
         int inserted = 0;
         int updated = 0;
@@ -141,6 +162,9 @@ public class CollectService {
                         }
                         requested++;
                         sourceMovies++;
+                        if (newOnly && known.contains(m.getId())) {
+                            continue;
+                        }
                         try {
                             movieDAO.upsertBasic(conn, m);
                             if (known.add(m.getId())) {

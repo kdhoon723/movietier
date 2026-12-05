@@ -22,7 +22,7 @@
 | 1 | 티어 매기기(온보딩·내 티어표) | 영화 포스터를 S·A·B·C·D 칸에 끌어 놓거나 눌러서 티어를 매긴다. 가입 직후 MovieTier에서 많이 매긴 영화 30편을 보여주고, 10편을 매기면 예상 티어와 추천이 열린다. |
 | 2 | 나에게 맞는 예상 티어 | 사람마다 다른 채점 기준(평균)을 빼고 취향이 비슷한 사용자를 찾아, 그 사람들의 평가로 아직 안 본 영화의 예상 티어와 근거 인원("비슷한 8명 기준")을 보여준다. |
 | 3 | 취향 기반 추천과 OTT 필터 | 비슷한 사용자들이 좋게 본 영화를 예상 점수순으로 최대 30편 추천하고, 장르와 국내 정액제 OTT(넷플릭스, 티빙 등)로 거를 수 있다. |
-| 4 | 영화 탐색과 상세 정보 | TMDB에서 수집한 영화 3,682편을 제목·인물로 검색하고 장르·연대·언어로 걸러 정렬한다. 상세 화면에는 우리 평균·나의 예상·외부 평점(IMDb, 로튼토마토) 세 점수와 국내 OTT가 나온다. |
+| 4 | 영화 탐색과 상세 정보 | TMDB에서 수집한 영화 6,699편을 제목·인물로 검색하고 장르·연대·언어로 걸러 정렬한다. 상세 화면에는 우리 평균·나의 예상·외부 평점(IMDb, 로튼토마토) 세 점수와 국내 OTT가 나온다. |
 | 5 | 취향 비교·공유와 관리자 수집 | 다른 사용자와의 취향 일치도(%)와 티어표를 보고, 내 티어표를 링크나 PNG 이미지로 공유한다. 관리자는 JSP 화면에서 TMDB 최신 영화 수집을 실행하고 수집 기록을 본다. |
 
 ## 2.1 개발 환경
@@ -46,7 +46,7 @@
 | Controller (Servlet) `com.movietier.controller` | 요청을 받아 로그인·입력을 확인하고 Service를 불러 결과를 JSON 또는 JSP로 돌려준다. `ApiServlet`(공통: JSON 읽기·쓰기, 오류 형식 `{"error":{code,message}}`), `AuthServlet`(가입·로그인·로그아웃), `MovieServlet`(탐색·상세·외부 정보·TMDB 검색), `TierServlet`(티어 저장·삭제, 온보딩, 내 티어표), `RecommendServlet`(추천·취향 분석), `UserServlet`(사용자 목록·다른 사람 티어표), `AdminCollectServlet`(관리자 수집 화면, JSP로 forward), `HealthServlet`, `ApiNotFoundServlet`(없는 API 주소 → JSON 404). 9개 |
 | Model (Java 클래스) `com.movietier.model` | 화면과 DB 사이에서 쓰는 데이터 클래스. `User`, `MovieSummary`, `MovieDetail`, `TierBoard`, `Prediction`, `CollectLog`, `AdminStats` 등 17개. 하위 패키지 `model.tmdb`(TMDB JSON 매핑 8개: `TmdbMovie`, `TmdbMovieDetail`, `TmdbCredits`, `TmdbWatchProviders` 등), `model.mdblist`(`MdbListMovie`) |
 | DAO `com.movietier.dao` | JDBC와 PreparedStatement로 SQL을 실행한다. `MovieDAO`(영화 저장·검색·필터), `TierDAO`(티어 저장·집계·온보딩 후보), `UserDAO`, `GenreDAO`, `PersonDAO`, `WatchProviderDAO`, `ExternalRatingDAO`, `CollectLogDAO`(수집 기록, 동시 실행 방지), `StatsDAO`(관리자 통계). 9개 |
-| Service `com.movietier.service` | 업무 규칙과 계산, 외부 API 연동. `TmdbApiService`·`MdbListApiService`(외부 API 호출·재시도·Gson 파싱), `CollectService`(초기·최신 수집, 상세 보강), `TierService`, `MovieService`, `ExternalInfoService`(OTT·외부 평점 캐시), `PredictionService`, `RecommendService`, `TasteService`(취향 분석), `TasteEngine`·`TasteMath`(유사도·예상 점수·일치도 계산), `AuthService`, `DemoDataService`(시연 데이터). 13개 |
+| Service `com.movietier.service` | 업무 규칙과 계산, 외부 API 연동. `TmdbApiService`·`MdbListApiService`(외부 API 호출·재시도·Gson 파싱), `CollectService`(초기·최신·유명 영화 보충 수집, 상세 보강), `TierService`, `MovieService`, `ExternalInfoService`(OTT·외부 평점 캐시), `PredictionService`, `RecommendService`, `TasteService`(취향 분석), `TasteEngine`·`TasteMath`(유사도·예상 점수·일치도 계산), `AuthService`, `DemoDataService`·`DemoCrowd`(시연 데이터). 14개 |
 | JSP `src/main/webapp/WEB-INF/views/admin` | `collect.jsp`: 관리자 수집 화면. 통계 카드와 수집 기록 표를 서버에서 그린다(JSTL `c:forEach`, `fmt:formatNumber`, CSRF 토큰 hidden 필드). `error403.jsp`: 관리자가 아닐 때 |
 | React 화면 `frontend/src` | `pages/`(화면 파일 13개: 홈, 탐색, 영화 상세, 온보딩, 추천, 내 티어(`MePage`와 티어표·취향 분석 탭 `MyTiersTab`·`TasteTab`), 다른 사람 티어표, 사용자 목록, 로그인, 가입, 404), `components/`(티어 보드 `TierDnd`, 아직 안 매긴 영화 목록 `UnratedPool`, `MovieCard`, `Distribution` 등 14개), `hooks/`(`useAsync`, `useUnrated`, `useMediaQuery`), `api/`(`client.ts`: fetch로 `/api/*` 호출, `types.ts`: 응답 타입) |
 | 기타 | `filter/`(`EncodingFilter`: UTF-8, `SpaFallbackFilter`: React 주소를 index.html로), `util/`(`DBUtil`, `AppConfig`: 설정 파일에서 키 읽기, `JsonUtil`, `TierScale`: S~D ↔ 5~1), `tool/`(`CollectMain`: 초기 수집, `DemoSeedMain`: 시연 데이터. `mvn exec:java`로 실행) |
@@ -98,17 +98,17 @@
 
 | 테이블명 | 주요 필드 | 저장 데이터 |
 |---|---|---|
-| users | id(PK), username(UNIQUE), password_hash(BCrypt), display_name, role(USER/ADMIN), is_demo | 회원과 관리자, 테스트 사용자 20명(22행) |
-| movies | id(PK, TMDB id), title, original_title, original_language, release_date, release_year, overview, poster_path, runtime, popularity, vote_average, vote_count, imdb_id, source(COLLECT/SEARCH), detail_fetched_at, providers_fetched_at | TMDB에서 수집한 영화(3,681편, 한국어 1,002편) |
+| users | id(PK), username(UNIQUE), password_hash(BCrypt), display_name, role(USER/ADMIN), is_demo | 회원과 관리자, 테스트 사용자 125명(128행) |
+| movies | id(PK, TMDB id), title, original_title, original_language, release_date, release_year, overview, poster_path, runtime, popularity, vote_average, vote_count, imdb_id, source(COLLECT/SEARCH), detail_fetched_at, providers_fetched_at | TMDB에서 수집한 영화(6,699편, 한국어 1,002편) |
 | genres | id(PK, TMDB), name | TMDB 장르 19개 |
-| movie_genres | movie_id(PK,FK), genre_id(PK,FK) | 영화-장르 연결(9,617행) |
-| people | id(PK, TMDB), name, profile_path | 감독·배우(10,410명) |
-| movie_credits | movie_id(PK,FK), person_id(PK,FK), role(PK, DIRECTOR/CAST), cast_order | 영화-인물 연결(22,230행), 감독 있는 영화 99.9% |
-| tiers | user_id(PK,FK), movie_id(PK,FK), score(1~5, CHECK), created_at, updated_at | 사용자가 매긴 티어(S=5 … D=1). 기본키 때문에 한 사람은 영화 하나에 티어 하나(2,331건) |
-| watch_providers | id(PK, TMDB), name, logo_path | OTT 제공처 17곳 |
-| movie_watch_providers | movie_id(PK,FK), provider_id(PK,FK), display_priority | 영화별 국내 정액제 OTT(5,218행, OTT 정보가 있는 영화 2,427편). 7일 캐시 |
+| movie_genres | movie_id(PK,FK), genre_id(PK,FK) | 영화-장르 연결(17,421행) |
+| people | id(PK, TMDB), name, profile_path | 감독·배우(16,015명) |
+| movie_credits | movie_id(PK,FK), person_id(PK,FK), role(PK, DIRECTOR/CAST), cast_order | 영화-인물 연결(40,542행), 감독 있는 영화 99.9% |
+| tiers | user_id(PK,FK), movie_id(PK,FK), score(1~5, CHECK), created_at, updated_at | 사용자가 매긴 티어(S=5 … D=1). 기본키 때문에 한 사람은 영화 하나에 티어 하나(15,583건) |
+| watch_providers | id(PK, TMDB), name, logo_path | OTT 제공처 18곳 |
+| movie_watch_providers | movie_id(PK,FK), provider_id(PK,FK), display_priority | 영화별 국내 정액제 OTT(7,829행, OTT 정보가 있는 영화 3,952편). 7일 캐시 |
 | external_ratings | movie_id(PK,FK), status(OK/NOT_FOUND/ERROR), imdb_rating, imdb_votes, rt_critic, rt_audience, fetched_at | MDBList 외부 평점 캐시(성공 7일, 없음 30일, 오류 1시간) |
-| collect_logs | id(PK), job_type(INITIAL_LIST/DETAIL/LATEST), status(RUNNING/SUCCESS/PARTIAL/FAILED), requested·inserted·updated·failed_count, message, triggered_by(FK), started_at, finished_at | 수집 실행 기록(25건) |
+| collect_logs | id(PK), job_type(INITIAL_LIST/DETAIL/LATEST/WELL_KNOWN), status(RUNNING/SUCCESS/PARTIAL/FAILED), requested·inserted·updated·failed_count, message, triggered_by(FK), started_at, finished_at | 수집 실행 기록(41건) |
 
 ## 5. 주요 기능 구현
 
@@ -153,7 +153,7 @@
 - `TasteEngine.estimate`(87~99줄): 그 영화를 평가한 사람마다 sim′와 d를 담은 `Neighbor`를 만들고, `selectNeighbors`가 기준을 넘는 상위 20명을 고른다.
 - `TasteMath.predict`(131~144줄): 이웃이 2명 미만이면 null, 아니면 가중 평균에 n/(n+3)을 곱해 내 평균에 더한다.
 
-실행 화면: `screen-detail.png`(바스터즈: 거친 녀석들, 우리 평균 A 4.1·17명, 나의 예상 A 4.2·비슷한 8명 기준, IMDb 8.4, 로튼토마토 89%·88%).
+실행 화면: `screen-detail.png`(바스터즈: 거친 녀석들, 우리 평균 A 4.1·63명, 나의 예상 A 4.4·비슷한 20명 기준, IMDb 8.4, 로튼토마토 89%·88%).
 
 ### 기능 3. 취향 기반 추천(OTT 필터)
 
@@ -172,7 +172,7 @@
 
 핵심 코드 및 설명(`code-recommend.png`, 42~90줄): 입력 검사 → 잠금 확인 → 후보 → SQL 필터 → 예상 점수 → 정렬 → 개수 제한 순서가 한 메서드에 그대로 드러난다. 필터를 SQL(`filterIds`)로 먼저 걸러 계산할 영화 수를 줄인다. 정렬에 이웃 수와 우리 평균을 두 번째·세 번째 기준으로 넣어, 점수가 같으면 근거가 많은 영화가 앞에 온다.
 
-실행 화면: `screen-recommend-ott.png`(넷플릭스 선택, 30편, 식스 센스 A 4.2·비슷한 4명 기준 등), `screen-main.png`(홈의 "나를 위한 추천").
+실행 화면: `screen-recommend-ott.png`(넷플릭스 선택, 30편, 공동경비구역 JSA A 4.3·비슷한 7명 기준 등), `screen-main.png`(홈의 "나를 위한 추천").
 
 ### 기능 4. TMDB 데이터 수집(관리자 JSP)
 
@@ -192,7 +192,9 @@
 - `CollectService.collectLatest`(90~107줄): 수집 기록을 먼저 잡고(실패하면 "이미 진행 중"), TMDB 조건을 Map으로 만들어 목록 수집 → 상세 보강 순서로 실행한다.
 - `CollectLogDAO.startIfIdle`(25~46줄): `FOR UPDATE` 잠금과 트랜잭션으로 "실행 중 확인 + 기록 추가"를 한 번에 처리한다.
 
-실행 화면: `screen-admin-collect.png`(영화 3,682편, 사용자 23명, 티어 2,331건, 상세·OTT 캐시 3,682편, 수집 기록 표).
+실행 화면: `screen-admin-collect.png`(영화 6,699편, 사용자 128명, 티어 15,583건, 상세·OTT 캐시 6,699편, 수집 기록 표에 유명 영화 보충 수집 #34·#42).
+
+유명 영화 보충 수집(`CollectService.collectWellKnown`, `CollectMain wellknown`): TMDB `discover/movie`를 투표 수 순·투표 1,000표 이상 조건으로 끝까지(255페이지, 5,086편) 받아 DB에 없는 영화만 넣고 상세를 보강한다. 처음 실행에서 3,016편을 새로 넣고 상세 보강 3,016편 모두 성공했다(실패 0, 목록 88초·상세 231초). 다시 실행하면 신규 0편이다.
 
 ## 6.3 AI 생성 코드 이해 및 검증
 
@@ -235,17 +237,17 @@
 
 | 항목 | 값 |
 |---|---|
-| 영화 | 3,682편(한국어 1,002편, 검색으로 추가 3편), 감독 정보 있는 영화 99.9%, 국내 OTT 정보 있는 영화 2,427편 |
-| 인물·연결 | 인물 10,410명, 영화-인물 22,230행, 영화-장르 9,617행 |
-| 사용자·티어 | 사용자 23명(관리자 1, 테스트 사용자 20, 회원 2), 티어 2,331건(테스트 사용자 2,301 + 회원 30) |
-| 시연 데이터 | 취향 그룹 5개 × 4명, 각 82~194편. 평균 일치도: 같은 그룹 88.6%, 다른 그룹 48.4% |
-| 테스트 케이스 | 137개 모두 통과: API 71(curl), 설정 11, 화면 48(Playwright), JUnit 3묶음, 명령줄 도구 4 (`docs/test-results.md`) |
-| 단위 테스트 | JUnit 10개 클래스, 테스트 39개, 실패 0 |
+| 영화 | 6,699편(한국어 1,002편, 검색으로 추가 3편, TMDB 투표 1,000표 이상 5,086편 전부), 감독 정보 있는 영화 99.9%, 국내 OTT 정보 있는 영화 3,952편 |
+| 인물·연결 | 인물 16,015명, 영화-인물 40,542행, 영화-장르 17,421행 |
+| 사용자·티어 | 사용자 128명(관리자 1, 테스트 사용자 125, 회원 2), 티어 15,583건(테스트 사용자 15,552 + 회원 31). 티어가 있는 영화 3,126편, 10명 이상 매긴 영화 224편 |
+| 시연 데이터 | 1차: 취향 그룹 5개 × 4명, 각 82~194편. 2차: 취향 묶음 13개 105명, 각 31~318편(80편 이하 56명, 150편 이상 33명), 매긴 시각은 최근 90일에 흩어짐. 평균 일치도(125명, 묶음 이름 기준): 같은 묶음 78.7%, 다른 묶음 56.5%. TMDB 투표 3,000표 이상 1,986편은 모두 티어 3건 이상, 가장 유명한 20편은 63~83명이 매김 |
+| 테스트 케이스 | 139개 모두 통과: API 71(curl), 설정 11, 화면 49(Playwright), JUnit 3묶음, 명령줄 도구 5 (`docs/test-results.md`) |
+| 단위 테스트 | JUnit 11개 클래스, 테스트 44개, 실패 0 |
 | 테스트 중 찾아 고친 문제 | 4건(추천 0편 대체 목록, 없는 API 주소 JSON 404, 관리자 화면 숫자 형식, TMDB 키 없음 안내) + 새 사용자 추천 보강 |
-| 응답 시간(TC-95, 5회 중 최댓값) | 탐색 0.005~0.008초, 추천 0.014초, OTT 필터 추천 0.019초 (영화 3,682편·티어 2,885건 상태) |
+| 응답 시간(TC-95, 5회 중 최댓값) | 탐색 0.007~0.013초, 추천 0.026초, OTT 필터 추천 0.027초 (영화 6,700편·티어 16,167건 상태). 데이터를 늘리기 전과 후의 주요 API 5개는 모두 40ms 안(test-results.md 표) |
 | 빌드 | `mvn package` 한 번으로 React 빌드 포함 WAR(약 11.3MB) |
 | 배포 | https://movietier.kdhoon.me (Tomcat 11, systemd 사용자 서비스, Cloudflare 터널, https일 때 세션 쿠키 Secure) |
-| 코드 규모 | Java 소스 68개(Servlet 9, Service 13, DAO 9, Model 26, Filter 2, Util 7, Tool 2), React 화면 파일 13개·컴포넌트 14개 |
+| 코드 규모 | Java 소스 69개(Servlet 9, Service 14, DAO 9, Model 26, Filter 2, Util 7, Tool 2), React 화면 파일 13개·컴포넌트 14개 |
 
 ## 그림 넣을 위치
 
@@ -253,7 +255,7 @@
 |---|---|
 | screen-main.png | 1.3 [서비스 메인 화면 캡처], 7.1 [최종 서비스 화면 캡처] |
 | screen-mobile.png | 1.3 [주요 기능 화면 캡처] 또는 7.1 (휴대폰 390×844: 추천에서 넷플릭스를 고른 상태, 영화 상세, 내 티어의 "더 매기기"를 펼친 상태, 화면 아래 탭 바) |
-| screen-recommend-ott.png, screen-detail.png, screen-explore.png, screen-user-tiers.png, screen-taste.png | 1.3 [주요 기능 화면 캡처] (탐색: SF·2010년대·우리 평균 티어순 163편, 다른 사람 티어표: 스릴러광 90% 일치·같이 본 영화 15편, 취향 분석: 15편·평균 3.4) |
+| screen-recommend-ott.png, screen-detail.png, screen-explore.png, screen-user-tiers.png, screen-taste.png | 1.3 [주요 기능 화면 캡처] (탐색: SF·2010년대·우리 평균 티어순 294편, 다른 사람 티어표: 필름카메라 97% 일치·같이 본 영화 5편, 취향 분석: 15편·평균 3.4) |
 | system-architecture.png | 2.2 [시스템 구성도 삽입] |
 | project-structure.png | 2.3 [프로젝트 디렉터리 구조 캡처] |
 | api-request-code.png | 3.2 [API 요청 Java 코드 첨부] |
@@ -267,4 +269,4 @@
 | code-collect.png / screen-admin-collect.png | 5. 기능 4 |
 | code-prediction.png, api-request-code.png | 6.3 [주요 코드 및 설명 작성] |
 
-화면 캡처는 2026-12-05 운영 주소(https://movietier.kdhoon.me)에서 데스크톱 1280px 화면을 1.25배로 찍었다(가로 1600px). 메뉴와 내 티어 화면을 바꾼 뒤 같은 장면을 다시 찍었다. 온보딩 화면은 후보 칸 배치를 고친 개발 서버(같은 DB)에서 찍었다. 휴대폰 그림(screen-mobile.png)은 390×844 화면 3장을 2배로 찍어 나란히 붙였다. 로그인 화면은 보고서용 계정 `report_demo`(표시 이름 "도훈", 온보딩으로 15편)로 찍었다. 온보딩 진행 중 화면은 같은 표시 이름의 임시 계정으로 7편을 매긴 상태를 찍고 그 계정은 지웠다. 관리자 화면은 admin 계정으로 찍었다.
+화면 캡처는 2026-12-05 운영 주소(https://movietier.kdhoon.me)에서 데스크톱 1280px 화면을 1.25배로 찍었다(가로 1600px). 메뉴와 내 티어 화면을 바꾼 뒤 같은 장면을 다시 찍었다. 영화·테스트 사용자를 늘린 뒤(영화 6,699편, 테스트 사용자 125명) 다시 찍었다. 관리자 화면은 새 수집 종류 이름("유명 영화 보충 수집")이 들어간 개발 서버(같은 DB)에서 찍었다. 휴대폰 그림(screen-mobile.png)은 390×844 화면 3장을 2배로 찍어 나란히 붙였다. 로그인 화면은 보고서용 계정 `report_demo`(표시 이름 "도훈", 온보딩으로 15편)로 찍었다. 온보딩 진행 중 화면은 같은 표시 이름의 임시 계정으로 7편을 매긴 상태를 찍고 그 계정은 지웠다. 관리자 화면은 admin 계정으로 찍었다.

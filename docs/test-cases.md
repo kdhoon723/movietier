@@ -107,7 +107,7 @@
 | TC-54 | AC-41-4 | TC-51 | GET /api/recommendations | genre=SF | 모두 SF | API |
 | TC-55 | FR-47, AC-47-1 | TC-51 | GET /api/recommendations | providers=8(넷플릭스) | 모두 넷플릭스 제공 | API |
 | TC-56 | AC-47-2, BR-24 | TC-51 | GET /api/recommendations | providers=8,337 | 모두 둘 중 하나, 디즈니+만 있는 영화 포함 | API |
-| TC-57 | AC-47-3 | TC-51 | 넷플릭스·디즈니+와 함께 0편이 되는 장르로 조회 | genre=…, providers=8,337 | 빈 목록, 대신 보여주는 목록도 없음 | API |
+| TC-57 | AC-47-3 | TC-51 | 0편이 되는 장르+OTT 조합으로 조회(OTT는 영화가 적은 곳부터 찾음) | genre=…, providers=… | 빈 목록, 대신 보여주는 목록도 없음 | API |
 | TC-58 | EX-E12 | 10편 모두 아무도 안 매긴 영화로 매긴 사용자 | GET /api/recommendations | - | 추천 0편, fallback에 내가 안 매긴 우리 평균 상위 영화 | API |
 | TC-J1 | FR-40, AC-40-1, AC-40-2, AC-43-1, BR-10~16, BR-25 | 손계산 예제(사용자 4명·영화 8편) | TasteMathTest 13개 | - | 평균·유사도·축소·예상 점수·일치도가 손계산과 소수 셋째 자리까지 같음 | JUnit |
 | UI-08 | EX-E12 | 10편 매긴 새 사용자, 비슷한 사용자 없음 | /recommend | - | "아직 추천할 영화가 없어요. 티어를 더 매겨 보세요"와 "대신 우리 평균 상위 영화" | 화면 |
@@ -129,7 +129,7 @@
 
 | TC ID | 관련 요구사항 | 사전 조건 | 절차 | 입력 | 기대 결과 | 방법 |
 |---|---|---|---|---|---|---|
-| TC-70 | FR-44, FR-43, NFR-13 | 로그인 | GET /api/users | - | 일치도 내림차순, 테스트 사용자 20명 표시 | API |
+| TC-70 | FR-44, FR-43, NFR-13 | 로그인 | GET /api/users | - | 일치도 내림차순, 테스트 사용자 전원(DB의 is_demo 수와 같음) 표시 | API |
 | TC-71 | FR-44 | 비로그인 | GET /api/users | sort=tierCount | 평가 수 내림차순, 일치도 없음 | API |
 | TC-72 | FR-45, AC-45-1 | - | GET /api/users/demo_action3/tiers | genre=액션, 2010~2019 | 모두 조건에 맞음 | API |
 | TC-73 | AC-45-2, AC-44-1, BR-27 | 로그인(TC-51) | GET /api/users/demo_action3/tiers | - | 일치도 %, 다르게 평가한 영화 5편, demo=true | API |
@@ -160,6 +160,7 @@
 | TC-87 | FR-31, AC-31-1 | 상세 보강 완료 | SQL | - | 감독 있는 영화 95% 이상 | API |
 | TC-88 | FR-33, AC-30-3 | - | SQL | - | 끝난 수집 기록 모두 요청·신규·갱신·실패 수와 종료 시각 | API |
 | TC-96 | AC-30-2, BR-43 | 영화 3,681편 | mvn exec:java -Dexec.args=initial 다시 실행 | - | movies 수 그대로, 기록 신규 0 | 도구 |
+| TC-103 | AC-30-2, BR-43 | 투표 1,000표 이상 영화 수집 완료 | mvn exec:java -Dexec.args=wellknown 다시 실행 | - | movies 수 그대로, WELL_KNOWN 기록 신규 0·실패 0, 이어지는 상세 보강 0편 | 도구 |
 | TC-42 | EX-E19 | TMDB_API_KEY 없는 설정 | GET /api/search/tmdb | q=Barbie | 502 TMDB_UNAVAILABLE "TMDB 설정이 없어요" | 설정 |
 | TC-45 | EX-E19 | TMDB 키 없음, 관리자 | GET /admin/collect | - | 경고 문구, 수집 버튼 disabled | 설정 |
 | UI-36 | FR-34, NFR-04 | 관리자 계정 | 비로그인으로 /admin/collect → 로그인 | - | 로그인 후 JSP 화면, React와 같은 테마 CSS(/assets/app-해시.css) | 화면 |
@@ -186,15 +187,16 @@
 | UI-46 | NFR-04 | 390×844, 1280×800 | 13개 화면(홈, 로그인, 가입, 탐색, 상세, 온보딩, 추천, 내 티어 두 탭, 사용자, 다른 사람 티어표, 404, 관리자 JSP) 로그인 전·후 | - | 가로 넘침 0. 휴대폰에서 버튼·입력칸·칩·페이지 번호 높이 44px 이상(글 속 링크 제외). 빈 상태·잠김·오류 화면 문구 있음 | 화면 |
 | UI-47 | NFR-04, FR-13 | 390px 터치 | 후보 줄을 빠르게 옆으로 밀기, 화면을 빠르게 위로 밀기, 후보 포스터를 길게 눌러 D 줄로 끌기 | - | 옆으로 밀면 후보 줄만 스크롤(끌기·선택창 없음), 위로 밀면 페이지 스크롤, 길게 눌러 끌면 D로 저장 | 화면 |
 | UI-48 | FR-47, NFR-04 | 로그인, 390px·360px·1280px | /recommend에서 OTT 두 개와 장르 하나 고르기, /movies/496243 장르 줄 | - | 고르기 전후 칩 높이가 같고("OTT 선택 지우기"가 생겨도 칩이 늘어나지 않음), 지우기 버튼은 한 줄, 가로 넘침 없음 | 화면 |
+| UI-49 | FR-44 | 테스트 사용자 125명, 로그인 전·후, 1280px | /users 열기, "더 보기", 검색칸에 아이디 일부(thriller)·닉네임 일부(민트)·없는 이름 입력, "검색 지우기" | - | 처음 24명, 더 보기마다 24명씩 늘어남, 아이디·닉네임 일부로 찾음, 없으면 "찾는 사용자가 없어요"와 지우기 버튼 | 화면 |
 
 ## 시연 데이터
 
 | TC ID | 관련 요구사항 | 사전 조건 | 절차 | 입력 | 기대 결과 | 방법 |
 |---|---|---|---|---|---|---|
-| TC-89 | FR-50, AC-50-1 | 시드 완료 | SQL | - | 테스트 사용자 20명, 각 80~200편 | API |
+| TC-89 | FR-50, AC-50-1 | 시드 완료 | SQL | - | 테스트 사용자 125명. 1차 20명 각 80~200편, 2차 105명 각 30~320편, 2차 중 80편 이하가 150편 이상보다 많음 | API |
 | TC-86 | AC-50-3 | 시드 완료 | 그룹별 첫 사용자의 티어를 복사한 계정으로 /api/users | - | 5개 그룹 모두 같은 그룹 평균 일치도 > 다른 그룹 | API |
 | TC-97 | AC-50-2 | 시드 완료 | DemoSeedMain 다시 실행 | - | 사용자·티어 수 그대로 | 도구 |
-| TC-100 | AC-50-4 | 시드 완료 | SQL: 테스트 사용자 티어 수 상위 60편 중 사용자별 평가 편수 | - | 모든 테스트 사용자가 42편(70%) 이상 | API |
+| TC-100 | AC-50-4, AC-50-5 | 시드 완료 | SQL: 1차 20명끼리 많이 매긴 상위 60편 중 사용자별 평가 편수, 테스트 사용자 전체가 많이 매긴 상위 30편의 평가 인원, 투표 3,000표 이상 영화의 티어 수 | - | 1차 20명 모두 42편(70%) 이상, 상위 30편은 편마다 50명 이상, 투표 3,000표 이상 영화는 모두 3건 이상 | API |
 
 ## 예외(로그인 필요, 잘못된 입력, 외부 API 오류, 없는 영화·사용자)
 
@@ -228,5 +230,5 @@
 | TC-95 | NFR-07, AC-N07 | 시연 데이터 | 탐색 3종·추천 2종 각 5회 curl -w | - | 탐색 1초, 추천 2초 안 | API |
 | TC-98 | NFR-01, AC-N01 | target, node_modules, dist 없음 | mvn package | - | 성공, WAR에 index.html·assets/app-해시.css·context.xml 포함 | 도구 |
 | UI-37 | AC-N01 | WAR 배포 | /movies/603 새로고침 | - | React 화면이 열림 | 화면 |
-| TC-J3 | NFR-10 외 | - | AuthServiceTest, MdbListParsingTest, TmdbParsingTest, CollectServiceTest, AppConfigTest, SpaFallbackFilterTest, MovieDAOTest | - | 아이디·비밀번호 규칙, 외부 응답 파싱·캐시 기간, 수집 상태 규칙(BR-47), 설정 파일 읽기, React 경로 판별, 언어 코드의 한국어 이름(cn → 광둥어, 모르는 코드 → "기타(코드)") | JUnit |
+| TC-J3 | NFR-10 외 | - | AuthServiceTest, MdbListParsingTest, TmdbParsingTest, CollectServiceTest, AppConfigTest, SpaFallbackFilterTest, MovieDAOTest, DemoCrowdTest | - | 아이디·비밀번호 규칙, 외부 응답 파싱·캐시 기간, 수집 상태 규칙(BR-47), 설정 파일 읽기, React 경로 판별, 언어 코드의 한국어 이름(cn → 광둥어, 모르는 코드 → "기타(코드)"), 2차 시연 데이터(같은 씨앗이면 같은 결과, 아이디·닉네임 중복 없음, 점수 1~5·매긴 시각 90일 안, 투표 3,000표 이상 영화 3명 이상, 적게 매긴 사람이 더 많음) | JUnit |
 | TC-99 | 배포 | .run 아래 임시 경로 | scripts/prod-setup.sh를 임시 경로·개발 포트로 실행하고 catalina.sh run | - | server.xml 주소·포트 치환, ROOT.war 배포, SIGTERM 정상 종료 | 도구 |

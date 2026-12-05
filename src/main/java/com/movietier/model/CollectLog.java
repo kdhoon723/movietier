@@ -42,6 +42,7 @@ public class CollectLog {
             case "INITIAL_LIST" -> "초기 목록 수집";
             case "DETAIL" -> "상세 보강";
             case "LATEST" -> "최신 영화 수집";
+            case "WELL_KNOWN" -> "유명 영화 보충 수집";
             default -> jobType;
         };
     }

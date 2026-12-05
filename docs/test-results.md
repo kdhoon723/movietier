@@ -2,7 +2,7 @@
 
 # MovieTier 테스트 결과
 
-실행일: 2026-12-05. 대상: 개발 Tomcat 11(http://127.0.0.1:18480, `mvn package`로 만든 WAR), MySQL 8.4, 영화 3,681편, 테스트 사용자 20명(티어 2,301건).
+실행일: 2026-12-05. 대상: 개발 Tomcat 11(http://127.0.0.1:18480, `mvn package`로 만든 WAR), MySQL 8.4, 영화 3,681편, 테스트 사용자 20명(티어 2,301건). 데이터를 늘린 뒤(영화 6,699편, 테스트 사용자 125명, 티어 15,583건) API·JUnit·도구 TC와 UI-49를 다시 돌렸다(아래 요약 다음 문단).
 테스트 케이스 정의는 [test-cases.md](test-cases.md).
 
 실행 순서: 실패를 고친 뒤 화면 TC(Playwright)를 실행했고, 그다음 확인용 계정(tester01, dohun_web, tc_ui 등)을 지운 깨끗한 상태에서 `mvn package`(TC-98) → 배포 → `scripts/tc-api.sh` → `scripts/tc-env.sh`를 다시 돌린 마지막 결과를 적었다. 화면 TC 뒤에는 테스트 스크립트만 바뀌었고 프로그램 코드는 바뀌지 않았다. 화면 TC의 tester01은 이 확인을 위해 남겨 두었던 계정으로, 확인 후 지웠다.
@@ -13,12 +13,12 @@
 |---|---|---|---|
 | API | 71 | 71 | 0 |
 | 설정 | 11 | 11 | 0 |
-| 화면 | 48 | 48 | 0 |
+| 화면 | 49 | 49 | 0 |
 | JUnit | 3 | 3 | 0 |
-| 도구 | 4 | 4 | 0 |
-| 합계 | 137 | 137 | 0 |
+| 도구 | 5 | 5 | 0 |
+| 합계 | 139 | 139 | 0 |
 
-JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13, TmdbRetryTest 6, 나머지 20).
+JUnit TC 3개는 테스트 메서드 44개를 묶은 것이다(TasteMathTest 13, TmdbRetryTest 6, 나머지 25).
 
 온보딩 정렬과 시연 데이터 규칙을 바꾼 뒤(review-notes.md 2번) `mvn test`(32개)와 `scripts/tc-api.sh`(70개, 새 TC-100·101 포함)를 다시 돌려 모두 통과했다. 시연 데이터가 바뀌었으므로 시연 데이터 TC(TC-86, TC-89, TC-100)는 바뀐 뒤 값을 적었다. 그 전에 실행한 화면 TC(UI-01~37)의 수치(일치도, 추천 편수 등)는 바뀌기 전 데이터 기준이다. UI-08은 비슷한 사용자가 없을 때의 대체 화면(EX-E12) 확인이고, 이 화면은 지금도 같은 조건(아무도 안 매긴 영화만 매긴 경우, TC-58)에서 나온다.
 
@@ -27,6 +27,20 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 배포 뒤 휴대폰 브라우저가 예전 index.html을 캐시에서 꺼내 써 새 화면이 안 보이는 문제가 있었다. index.html과 React 경로에 Cache-Control이 없어 브라우저가 Last-Modified로 알아서 캐시했기 때문이다. `SpaFallbackFilter`가 첫 화면·React 경로에는 `no-cache`(매번 서버에 확인, 바뀌지 않았으면 304), 이름에 해시가 붙은 `/assets/*`에는 `public, max-age=31536000, immutable`을 붙이게 고쳤다. API는 원래대로 `no-store`다. `curl -I`로 확인할 수 있게 React 경로 폴백은 HEAD도 받는다. 그런데 CSS는 관리자 JSP가 같은 파일을 쓰려고 해시 없는 `assets/app.css`로 고정되어 있어, 배포해도 주소가 같아 브라우저가 예전 CSS를 썼다(이대로면 1년 immutable도 걸린다). Vite가 CSS도 `assets/app-해시.css`로 내보내게 하고, 관리자 JSP는 서버가 시작할 때 `AppAssets`가 index.html에서 읽은 CSS 주소(`${applicationScope.appCss}`)를 쓰게 바꿨다. `/assets/` 아래라도 이름에 해시가 없으면 `no-cache`다. 개발 서버에 CSS 값과 JS 값을 바꾼 빌드를 연달아 배포하며(one → two → three → 원래 코드) 같은 브라우저로 /recommend, /, 관리자 403 화면을 열어, 배포할 때마다 새 CSS·JS 값이 적용되는 것을 확인했다. 고친 뒤 `mvn test` 39개와 `scripts/tc-api.sh` 71개(TC-102 포함)가 모두 통과했다.
 
 보고서 화면을 찍다가 탐색 화면 언어 드롭다운에 "cn (11)"처럼 코드가 그대로 보이는 것을 찾았다. cn은 TMDB가 광둥어에 쓰는 코드로 Java Locale이 이름을 모른다. `MovieDAO.languageName`에 TMDB 전용 코드(cn → 광둥어)를 두고, 그래도 이름이 없는 코드는 "기타(코드)"로 보이게 고쳤다. `MovieDAOTest` 4개를 더해 `mvn test` 36개가 모두 통과했고, 개발 서버에서 `/api/languages` 33개 모두 코드가 아닌 이름으로 나오고 탐색 드롭다운에 "광둥어 (11)"이 보이는 것, `lang=cn` 필터 결과 11편을 확인했다.
+
+데이터를 늘린 뒤(영화 3,682편 → 6,699편, 테스트 사용자 20명 → 125명, 티어 2,332건 → 15,583건) `mvn test` 44개와 `scripts/tc-api.sh` 71개를 다시 돌려 모두 통과했다. 처음 돌렸을 때 데이터 수에 묶인 TC 4개(TC-57, TC-70, TC-89, TC-100)가 실패해 스크립트를 새 데이터 규칙에 맞게 고쳤다(아래 "테스트 스크립트를 고친 것"). 프로그램은 고치지 않았다. 새 TC는 UI-49(사용자 목록 검색·더 보기)와 TC-103(유명 영화 보충 수집 재실행)이다. 화면 TC(UI-01~48)의 수치(일치도, 추천 편수 등)는 늘리기 전 데이터 기준이다.
+
+주요 API 응답 시간(개발 Tomcat, 보고서용 계정 로그인, 한 번 예열 뒤 5회 중앙값, ms):
+
+| API | 늘리기 전 | 늘린 뒤 |
+|---|---|---|
+| 추천 목록 `/api/recommendations` | 38 | 25 |
+| 영화 상세 `/api/movies/16869`(예상 티어 포함) | 25 | 21 |
+| 사용자 목록 `/api/users`(일치도 포함) | 10 | 15 |
+| 탐색 `/api/movies?sort=avgTier` | 14 | 16 |
+| 취향 분석 `/api/me/taste` | 13 | 16 |
+
+모두 1초보다 훨씬 짧아 SQL과 계산은 고치지 않았다. 추천이 오히려 짧아진 것은 측정 사이의 JIT 예열 차이로 보이며, 둘 다 수십 ms 안이다.
 
 ## 실패했다가 고친 TC
 
@@ -48,6 +62,10 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 | UI-11 | 실패 | 평균 4.4를 고정값으로 비교했는데, 다른 테스트 계정이 같은 영화에 티어를 매겨 4.3이 됐다 | 화면 값을 같은 시점의 API 값과 비교한다 |
 | UI-21, UI-22 | 실패 | 테스트 계정이 늘면서 tester01의 이웃이 바뀌어, 넷플릭스만으로도 30편(최대)이 되고 다큐멘터리에도 1편이 생겼다 | UI-21은 "디즈니+만 있는 영화가 포함되는지"로, UI-22는 API로 0편이 되는 장르를 찾아 그 칩을 눌러 확인한다. TC-57도 같은 방식으로 바꿨다 |
 | UI-08 | 실패(처음엔 "10편 매긴 새 사용자에게 추천이 열린다"로 적음) | 테스트 계정이 아무렇게나 매긴 10편은 같이 본 영화가 5~7편인 이웃의 유사도를 축소하면 0.1을 넘지 못해 추천 후보가 0편이었다. 요구사항상 이때는 EX-E12 화면이 맞다 | 기대 결과를 EX-E12 화면으로 바로잡았다. 새 사용자의 추천이 0편이 되기 쉬운 점은 온보딩 정렬과 시연 데이터 규칙을 바꿔 해결했다(review-notes.md 2번, UI-38~40) |
+| TC-57 | 실패 | 데이터가 늘어 넷플릭스·디즈니+와 함께 걸면 0편이 되는 장르가 없어졌다 | OTT를 영화가 적은 곳부터 하나씩 바꿔 가며 0편이 되는 장르+OTT 조합을 찾는다 |
+| TC-70 | 실패 | 테스트 사용자 수를 20명으로 고정해 확인했다 | DB의 is_demo 수와 같은지 확인한다 |
+| TC-89 | 실패 | 테스트 사용자 20명·80~200편으로 고정해 확인했다 | 1차 20명(80~200편)과 2차 105명(30~320편, 적게 매긴 사람이 더 많음)을 나눠 확인한다 |
+| TC-100 | 실패 | 상위 60편을 테스트 사용자 전체 기준으로 다시 세면서 순위가 바뀌어, 1차 20명의 기준이 달라졌다 | 1차 20명은 자기들끼리의 상위 60편으로 확인하고, 전체 상위 30편 평가 인원과 투표 3,000표 이상 영화의 티어 수를 함께 확인한다 |
 
 
 ## TC별 결과
@@ -143,7 +161,7 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 | TC-54 | 통과 | 30편 모두 SF=true |
 | TC-55 | 통과 | 30편 모두 넷플릭스=true |
 | TC-56 | 통과 | 30편, 디즈니+만 있는 영화 30편 |
-| TC-57 | 통과 | 장르 역사+넷플릭스·디즈니+: HTTP 200, items 0, fallback null |
+| TC-57 | 통과 | 장르 모험+OTT Dekkoo: HTTP 200, items 0, fallback null |
 | TC-58 | 통과 | locked false, 추천 0편, 대신 보여줄 우리 평균 상위 12편(스카페이스 S, 라이언 일병 구하기 S, 아메리칸 히스토리 X S …), 그중 내가 매긴 영화 0편 |
 | TC-J1 | 통과 | TasteMathTest 13개 통과 |
 | UI-08 | 통과 | "아직 추천할 영화가 없어요. 티어를 더 매겨 보세요", "대신 우리 평균 상위 영화" 12편 (캡처 recommend-fallback-desktop.png) |
@@ -165,7 +183,7 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 
 | TC ID | 결과 | 실제 결과(증거) |
 |---|---|---|
-| TC-70 | 통과 | 23명, 테스트 사용자 20명, 1위 demo_action1 100% |
+| TC-70 | 통과 | 130명(tc_ 계정 포함), 테스트 사용자 125명, 1위 demo_action1 100% |
 | TC-71 | 통과 | 1위 demo_action3 194편, 일치도 표시=0명 |
 | TC-72 | 통과 | 63편 모두 액션·2010~2019 |
 | TC-73 | 통과 | 일치도 83%, 같이 본 영화 48편, 다르게 평가 5편, 테스트 사용자=true |
@@ -196,6 +214,7 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 | TC-87 | 통과 | 99.86% |
 | TC-88 | 통과 | 21건, 종류 DETAIL,INITIAL_LIST,LATEST |
 | TC-96 | 통과 | 수집 전 3,681편 → 다시 수집(63초) 기록 #17 INITIAL_LIST SUCCESS 받은 4,100 신규 0 갱신 4,100 실패 0 → 3,681편 |
+| TC-103 | 통과 | 6,699편에서 wellknown 다시 실행(수집 기록 70초, 명령 전체 86초): 기록 #42 WELL_KNOWN SUCCESS 받은 5,086 신규 0 실패 0, 이어서 DETAIL 0편 → 6,699편. 처음 실행은 기록 #34 받은 5,086 신규 3,016 실패 0(88초), 상세 보강 #35 3,016편 실패 0·감독 없음 0(231초) |
 | TC-42 | 통과 | HTTP 502 TMDB_UNAVAILABLE "TMDB 설정이 없어요" |
 | TC-45 | 통과 | 경고 문구 1곳, 버튼 disabled=1 |
 | UI-36 | 통과 | 비로그인→/login?next→로그인→/admin/collect, CSS /assets/app.css, 배경 rgb(12,12,17), 수집 기록 15행 |
@@ -224,6 +243,7 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 | UI-46 | 통과 | 52번(13화면 × 2크기 × 로그인 전·후) 모두 scrollWidth = 화면 폭. 처음 점검에서 고친 것은 아래 표. 고친 뒤 44px 미만은 글 속 링크(감독·출연 이름, "가입하기" 등)와 추천 카드 제목 링크만 남음 |
 | UI-47 | 통과 | 옆으로 밀기: 후보 줄 scrollLeft 0 → 495, 끌기 표시·선택창 없음. 위로 밀기: 페이지 scrollY 481 → 784. 길게 눌러 끌기: "어벤져스"가 D 줄에 저장 |
 | UI-48 | 통과(고친 뒤) | 처음: 휴대폰 폭에서 OTT를 고르면 같은 줄에 생기는 "OTT 선택 지우기" 버튼이 줄어들며 3줄로 접혀 94px이 되고, `.chip-row`가 align-items 기본값(stretch)이라 칩이 모두 94px로 늘어남. 고친 뒤(align-items:center, 버튼 flex 0 0 auto·nowrap): 390px·360px에서 OTT 칩 고르기 전 44px → 두 개·장르 하나 고른 뒤 44px, 지우기 버튼 44px 한 줄, 장르 칩 44px, 상세 장르 칩 44px, scrollWidth = 화면 폭. 1280px는 전후 33px. 고치기 전 CSS를 다시 넣으면 94px로 재현됨. 캡처: `docs/screenshots/mobile-recommend-ott-selected.png` |
+| UI-49 | 통과 | 로그인 전: "전체 127명", 카드 24개, "더 보기 (24명 더 · 24/127)" → 48개. 로그인 후(report_demo): "전체 126명", 1위 필름카메라 97%·같이 본 5편. "thriller" → 찾은 사용자 12명(더 보기 없음), "민트" → 민트초코 1명, "없는사람xyz" → "찾는 사용자가 없어요" → "검색 지우기" → 24개 |
 
 전체 화면 점검(UI-46)에서 찾은 것과 처리:
 
@@ -245,10 +265,10 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 
 | TC ID | 결과 | 실제 결과(증거) |
 |---|---|---|
-| TC-89 | 통과 | 20명, 82~194편 |
-| TC-100 | 통과 | 44~55편, 평균 49.7 |
-| TC-86 | 통과 | action 같은 그룹 90% / 다른 그룹 39%, classic 같은 그룹 86% / 다른 그룹 60%, drama 같은 그룹 92% / 다른 그룹 53%, family 같은 그룹 88% / 다른 그룹 47%, thriller 같은 그룹 89% / 다른 그룹 48% |
-| TC-97 | 통과 | 시드 전 20명·티어 2,301건 → 다시 실행(17초) → 20명·2,301건 |
+| TC-89 | 통과 | 125명, 1차 20명 82~194편, 2차 31~318편(80편 이하 56명, 150편 이상 33명) |
+| TC-100 | 통과 | 1차 44~55편, 상위 30편 63~83명, 3,000표 이상 1,986편 중 3건 미만 0편 |
+| TC-86 | 통과 | action 같은 그룹 86% / 다른 그룹 41%, classic 같은 그룹 81% / 다른 그룹 63%, drama 같은 그룹 91% / 다른 그룹 58%, family 같은 그룹 86% / 다른 그룹 49%, thriller 같은 그룹 83% / 다른 그룹 52% |
+| TC-97 | 통과 | 시드를 두 번 돌려 테스트 사용자 티어 전체(아이디·영화·점수·매긴 시각)의 체크섬과 사용자(아이디·닉네임·가입 시각) 체크섬이 같음: 125명·15,552건. 1차 20명 2,301건은 그대로 |
 
 ### 예외(로그인 필요, 잘못된 입력, 외부 API 오류, 없는 영화·사용자)
 
@@ -278,9 +298,9 @@ JUnit TC 3개는 테스트 메서드 39개를 묶은 것이다(TasteMathTest 13,
 |---|---|---|
 | TC-92 | 통과 | X-Forwarded-Proto: https → JSESSIONID=…; Path=/; Secure; HttpOnly; SameSite=Lax / 헤더 없음 → Secure 없음 |
 | TC-94 | 통과 | {"status":"ok","db":"ok"} |
-| TC-102 | 통과 | / → no-cache, /recommend → no-cache, /movies/603 → no-cache, /assets/index-Bb-Hv0fJ.js와 /assets/app-wsbxil2a.css → public, max-age=31536000, immutable, /api/health → no-store. If-None-Match로 /recommend 다시 요청하면 304 |
-| TC-95 | 통과 | 탐색 평균순 0.007807s, 필터 0.004743s, 제목 0.006495s / 추천 0.014134s, OTT 필터 추천 0.017271s (영화 3682편, 티어 2885건) |
+| TC-102 | 통과 | / → no-cache, /recommend → no-cache, /movies/603 → no-cache, /assets/index-BqEbFivW.js와 /assets/app-Ce6om4Su.css → public, max-age=31536000, immutable, /api/health → no-store |
+| TC-95 | 통과 | 탐색 평균순 0.013436s, 필터 0.006743s, 제목 0.009741s / 추천 0.026006s, OTT 필터 추천 0.027072s (영화 6,700편, 티어 16,167건) |
 | TC-98 | 통과 | target·node_modules·dist를 지우고 mvn package exit 0(11초), JUnit 32개 통과, WAR 11.3MB에 index.html·assets/app.css·META-INF/context.xml·ApiNotFoundServlet 포함 |
 | UI-37 | 통과 | 새로고침 후 제목 "매트릭스" |
-| TC-J3 | 통과 | 나머지 8개 클래스 20개 통과. 전체 JUnit 39개, 실패 0(SpaFallbackFilterTest 캐시 헤더 1개, AppAssetsTest 2개 추가) (MovieDAOTest 4개는 아래 언어 이름 수정 때 추가) |
+| TC-J3 | 통과 | 나머지 9개 클래스 25개 통과(DemoCrowdTest 5개 추가). 전체 JUnit 44개, 실패 0(SpaFallbackFilterTest 캐시 헤더 1개, AppAssetsTest 2개 추가) (MovieDAOTest 4개는 아래 언어 이름 수정 때 추가) |
 | TC-99 | 통과 | server.xml에 address="172.17.0.1" port="8795", shutdown 8796 치환 확인. 개발 포트로 바꿔 실행하니 /api/health 200, /movies/603 200, https 헤더 로그인 쿠키에 Secure, SIGTERM 4초 안 정상 종료 |

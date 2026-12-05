@@ -371,7 +371,7 @@ public class MovieDAO {
      * 시연 데이터 생성에 쓴다
      */
     public List<MovieFeatures> findFeaturesByVotes(int limit, boolean koreanOnly) throws SQLException {
-        String sql = "SELECT m.id, m.release_year, m.vote_average, m.original_language, "
+        String sql = "SELECT m.id, m.release_year, m.vote_average, m.vote_count, m.original_language, "
             + "GROUP_CONCAT(mg.genre_id) AS genre_ids FROM movies m "
             + "LEFT JOIN movie_genres mg ON mg.movie_id = m.id "
             + "WHERE m.release_date <= CURDATE() AND m.poster_path IS NOT NULL "
@@ -392,7 +392,7 @@ public class MovieDAO {
                     }
                     int year = rs.getInt("release_year");
                     list.add(new MovieFeatures(rs.getInt("id"), rs.wasNull() ? null : year,
-                        rs.getDouble("vote_average"), rs.getString("original_language"), genres));
+                        rs.getDouble("vote_average"), rs.getInt("vote_count"), rs.getString("original_language"), genres));
                 }
             }
         }

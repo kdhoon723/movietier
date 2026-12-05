@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,6 +63,16 @@ public class UserDAO {
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement pstmt = conn.prepareStatement("UPDATE users SET display_name = ? WHERE id = ?")) {
             pstmt.setString(1, displayName);
+            pstmt.setInt(2, id);
+            pstmt.executeUpdate();
+        }
+    }
+
+    /** 가입 시각 바꾸기(시연 데이터 생성용) */
+    public void updateCreatedAt(int id, LocalDateTime createdAt) throws SQLException {
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement("UPDATE users SET created_at = ? WHERE id = ?")) {
+            pstmt.setTimestamp(1, Timestamp.valueOf(createdAt));
             pstmt.setInt(2, id);
             pstmt.executeUpdate();
         }

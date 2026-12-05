@@ -118,7 +118,8 @@ movietier/
 | ExternalInfoService | OTT·외부 평점 캐시 판단(BR-49, 50)과 갱신 |
 | CollectService | 초기·최신 수집, 상세 보강, 수집 기록(BR-40~47). 단일 스레드 실행기로 동시 실행 방지 |
 | StatsService | 관리자 통계 집계 |
-| DemoDataService | 테스트 사용자 20명과 티어 생성(FR-50), 고정 난수 시드로 재현 가능 |
+| DemoDataService | 테스트 사용자 125명과 티어 생성(FR-50): 1차 20명은 없을 때만 만들고, 2차 105명은 DemoCrowd 결과로 다시 넣는다. 고정 난수 시드로 재현 가능 |
+| DemoCrowd | 2차 테스트 사용자 105명의 취향·편수·본 영화·점수·매긴 시각을 계산(DB 없이 순수 계산, JUnit DemoCrowdTest) |
 | **dao** | SQL 실행만 담당. 외부 API를 부르지 않는다 |
 | UserDAO, MovieDAO, GenreDAO, PersonDAO, TierDAO, WatchProviderDAO, ExternalRatingDAO, CollectLogDAO, StatsDAO | 테이블별 CRUD와 검색·집계 SQL |
 | **filter** | |
@@ -253,7 +254,7 @@ erDiagram
 | watch_providers | name, logo_path | OTT 회사(넷플릭스 등) | PK id |
 | movie_watch_providers | movie_id, provider_id, display_priority | 영화별 국내 정액제 OTT 캐시 | PK(movie_id, provider_id) |
 | external_ratings | status(OK/NOT_FOUND/ERROR), imdb_rating, imdb_votes, rt_critic, rt_audience, fetched_at | MDBList 외부 평점 캐시 | PK movie_id |
-| collect_logs | job_type(INITIAL_LIST/DETAIL/LATEST), status(RUNNING/SUCCESS/PARTIAL/FAILED), 수치 4개, message, triggered_by, started_at, finished_at | 수집 기록 | PK id, INDEX(started_at) |
+| collect_logs | job_type(INITIAL_LIST/DETAIL/LATEST/WELL_KNOWN), status(RUNNING/SUCCESS/PARTIAL/FAILED), 수치 4개, message, triggered_by, started_at, finished_at | 수집 기록 | PK id, INDEX(started_at) |
 
 설계 판단
 - 영화·장르·인물·OTT 회사의 기본키로 TMDB id를 그대로 쓴다. 같은 영화를 다시 수집해도 `INSERT … ON DUPLICATE KEY UPDATE` 하나로 upsert된다(BR-43).
@@ -304,7 +305,7 @@ erDiagram
 | `/me` | 내 티어(티어표 탭) | S~D 행 드래그 편집, 장르·연도 필터, 링크 복사, 이미지로 저장(FR-46), 접었다 펴는 "더 매기기"(온보딩과 같은 아직 안 매긴 영화 목록·"안 봤어요"·다른 영화 더 보기) | T3, T4, T1, T2 | 예 |
 | `/me?tab=taste` | 내 티어(취향 분석 탭) | 요약(매긴 영화·평균 나란히), 티어 분포, 후한/박한 장르·감독·연대 막대 | R2 | 예 |
 | `/me/tiers`, `/me/taste` | 옛 주소 | 각각 `/me`, `/me?tab=taste`로 바꿔 연다 | | |
-| `/users` | 사용자 목록 | 일치도·평가 수, 테스트 데이터 배지 | U1 | 아니오 |
+| `/users` | 사용자 목록 | 일치도·평가 수, 테스트 데이터 배지, 닉네임·아이디 검색, 24명씩 더 보기 | U1 | 아니오 |
 | `/u/:username` | 다른 사람 티어표(공유 링크 대상) | S~D 행, 장르·연도 필터, 일치도, 나와 다르게 평가한 영화, 이미지로 저장(FR-46) | U2 | 아니오 |
 | `*` | 404 | | | |
 
@@ -416,7 +417,7 @@ sequenceDiagram
 | 3-⑥ 탐색·상세 | MovieDAO 검색·필터·정렬·페이지 SQL, MovieService, MovieServlet(M1, M2, M4, M5), TmdbSearchServlet(M6) | AC-20-1·2, AC-21-1, AC-22-1~3, AC-23-1, 탐색 1초 이내 | curl 결과와 같은 조건 SQL 대조, `curl -w '%{time_total}'` |
 | 3-⑦ 티어 | TierDAO, TierService(DB에 없는 영화 저장 포함), TierServlet(T1~T4) | AC-10-1~4, AC-11-1, AC-23-2 | curl + DB 조회 |
 | 3-⑧ 계산 엔진 | TasteMath(보정, 유사도, 축소, 예측, 일치도) | AC-40-1·2, AC-43-1 | JUnit: 손계산 예제(사용자 4명·영화 8편) 결과를 테스트에 적고 비교 |
-| 3-⑨ 시연 데이터 | DemoDataService, DemoSeedMain: 취향 그룹 5개 × 4명, 그룹별 장르·연대 선호와 점수 기준 차이·잡음, 인기 상위 400편 안에서 80~200편 평가, 고정 시드. 그중 공통 영화 60편(투표 수 상위 45 + 한국 15)은 영화마다 0.8 + 좋아하는 장르 수 × 0.06(최대 0.97) 확률로 보고, 나머지 편수를 그룹 취향 가중 추출로 채운다. 새 사용자의 온보딩 첫 묶음(많이 매긴 순)이 이 공통 영화가 되어 10편만 매겨도 같이 본 영화가 충분하다 | AC-50-1~3 | SQL로 사용자·티어 수, 같은 그룹/다른 그룹 일치도 평균 비교(JUnit 또는 SQL+계산 출력) |
+| 3-⑨ 시연 데이터 | DemoDataService, DemoSeedMain: 취향 그룹 5개 × 4명, 그룹별 장르·연대 선호와 점수 기준 차이·잡음, 인기 상위 400편 안에서 80~200편 평가, 고정 시드. 그중 공통 영화 60편(투표 수 상위 45 + 한국 15)은 영화마다 0.8 + 좋아하는 장르 수 × 0.06(최대 0.97) 확률로 보고, 나머지 편수를 그룹 취향 가중 추출로 채운다. 새 사용자의 온보딩 첫 묶음(많이 매긴 순)이 이 공통 영화가 되어 10편만 매겨도 같이 본 영화가 충분하다. 2차(DemoCrowd): 취향 묶음 13개(액션·SF, 드라마·로맨스, 공포·스릴러, 애니·가족, 고전·작품성, 로맨스, 공포, SF·판타지, 애니메이션, 코미디, 한국 영화, 예술 영화, 이것저것) 105명. 사람마다 후한 정도(정규분포, ±0.9), 작품성 가중치, 좋아하는 연대(묶음 중심 ± 8년)와 그 강도, 한국 영화 선호, 덤으로 좋아하는 장르 하나가 다르다. 편수는 60% 30~80편, 12% 80~150편, 28% 150~300편. 투표 수 상위 60편은 순위에 따라 0.52~0.28 확률로 보고, 나머지는 유명할수록(투표 3,000표 이상은 완만하게, 그 아래는 가파르게 줄어드는 가중치) 많이 뽑는다. 끝으로 투표 3,000표 이상인데 3명 미만이 매긴 영화는 많이 매기는 사람·그 장르를 좋아하는 사람부터 더 매기게 채운다. 매긴 시각은 2026-12-05 21:00 이전 90일 안에서 가입 직후에 몰리게 흩는다 | AC-50-1~3 | SQL로 사용자·티어 수, 같은 그룹/다른 그룹 일치도 평균 비교(JUnit 또는 SQL+계산 출력) |
 | 3-⑩ 추천·취향·사용자·외부 정보 | RecommendService(R1), TasteService(R2, U1, U2), MdbListApiService, ExternalInfoService(M3), 상세의 prediction | AC-40-3, AC-41-1·2·4, AC-42-1·2, AC-45-1·2, AC-16-2, AC-17-1~3, 추천 2초 이내 | curl, 캐시 두 번째 조회 시 외부 호출 없음(서버 로그), SQL 대조 |
 | 3-⑪ 관리자 JSP | AdminCollectServlet, collect.jsp(JSTL), StatsService, 최신 수집(백그라운드, 동시 실행 방지), 관리자 지정 SQL | AC-34-1·2, AC-32-1·2 | curl로 권한별 상태 코드, Playwright로 관리자 화면 캡처와 수집 실행 |
 | 3-⑫ 화면 기반 | Vite + React + TS + React Router, Bootstrap Sass 자체 테마, API 클라이언트(타입 정의), 레이아웃·내비·출처 표기, 로그인·가입 화면, RequireAuth | `npm run build`·`tsc` 오류 없음, 가입→로그인→로그아웃이 브라우저에서 동작 | Playwright로 가입·로그인 흐름, 캡처 |

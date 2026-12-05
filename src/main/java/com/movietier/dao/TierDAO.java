@@ -10,6 +10,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -194,6 +196,12 @@ public class TierDAO {
 
     /** 한 사용자의 티어를 모두 지우고 새로 넣는다(시연 데이터 재생성용, 한 트랜잭션) */
     public void replaceAll(int userId, Map<Integer, Integer> scores) throws SQLException {
+        replaceAll(userId, scores, Map.of());
+    }
+
+    /** 위와 같고, times에 있는 영화는 매긴 시각(created_at·updated_at)을 그 값으로 넣는다 */
+    public void replaceAll(int userId, Map<Integer, Integer> scores, Map<Integer, LocalDateTime> times)
+            throws SQLException {
         try (Connection conn = DBUtil.getConnection()) {
             conn.setAutoCommit(false);
             try {
@@ -202,11 +210,16 @@ public class TierDAO {
                     del.executeUpdate();
                 }
                 try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO tiers (user_id, movie_id, score) VALUES (?, ?, ?)")) {
+                        "INSERT INTO tiers (user_id, movie_id, score, created_at, updated_at) "
+                            + "VALUES (?, ?, ?, COALESCE(?, NOW()), COALESCE(?, NOW()))")) {
                     for (Map.Entry<Integer, Integer> e : scores.entrySet()) {
+                        LocalDateTime at = times.get(e.getKey());
+                        Timestamp ts = at == null ? null : Timestamp.valueOf(at);
                         ins.setInt(1, userId);
                         ins.setInt(2, e.getKey());
                         ins.setInt(3, e.getValue());
+                        ins.setTimestamp(4, ts);
+                        ins.setTimestamp(5, ts);
                         ins.addBatch();
                     }
                     ins.executeBatch();

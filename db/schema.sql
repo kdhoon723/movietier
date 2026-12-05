@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS external_ratings (
 -- TMDB 수집 기록
 CREATE TABLE IF NOT EXISTS collect_logs (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
-    job_type        VARCHAR(20)  NOT NULL COMMENT 'INITIAL_LIST, DETAIL, LATEST',
+    job_type        VARCHAR(20)  NOT NULL COMMENT 'INITIAL_LIST, DETAIL, LATEST, WELL_KNOWN',
     status          ENUM('RUNNING','SUCCESS','PARTIAL','FAILED') NOT NULL,
     requested_count INT          NOT NULL DEFAULT 0,
     inserted_count  INT          NOT NULL DEFAULT 0,

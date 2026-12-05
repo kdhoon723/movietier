@@ -212,13 +212,15 @@ req GET "/api/recommendations?providers=8" "" "$T"
 check TC-55 "OTT 필터 넷플릭스" "$( [ "$(j '.items|length')" -gt 0 ] && [ "$(j '[.items[]|[.providers[].id]|index(8)!=null]|all')" = true ] && echo 1 || echo 0)" "$(j '.items|length')편 모두 넷플릭스=$(j '[.items[]|[.providers[].id]|index(8)!=null]|all')"
 req GET "/api/recommendations?providers=8,337" "" "$T"
 check TC-56 "OTT 필터 넷플릭스+디즈니+ (OR)" "$( [ "$(j '.items|length')" -gt 0 ] && [ "$(j '[.items[]|[.providers[].id] as $p|($p|index(8)!=null) or ($p|index(337)!=null)]|all')" = true ] && echo 1 || echo 0)" "$(j '.items|length')편, 디즈니+만 있는 영화 $(j '[.items[]|[.providers[].id] as $p|($p|index(337)!=null) and ($p|index(8)==null)]|length')편"
-# 데이터에 따라 달라지므로 넷플릭스·디즈니+와 함께 걸었을 때 0편이 되는 장르를 찾아 쓴다
-EMPTY_G=""
-for g in $(sql "SELECT id FROM genres ORDER BY id"); do
-  req GET "/api/recommendations?genre=$g&providers=8,337" "" "$T"
-  if [ "$(j '.items|length')" = 0 ]; then EMPTY_G="$g"; break; fi
+# 데이터에 따라 달라지므로 0편이 되는 장르+OTT 조합을 찾아 쓴다(OTT는 영화가 적은 곳부터)
+EMPTY_G=""; EMPTY_P=""
+for p in $(sql "SELECT provider_id FROM movie_watch_providers GROUP BY provider_id ORDER BY COUNT(*), provider_id"); do
+  for g in $(sql "SELECT id FROM genres ORDER BY id"); do
+    req GET "/api/recommendations?genre=$g&providers=$p" "" "$T"
+    if [ "$(j '.items|length')" = 0 ]; then EMPTY_G="$g"; EMPTY_P="$p"; break 2; fi
+  done
 done
-check TC-57 "조건에 맞는 추천이 없으면 빈 목록(대신 보여주는 목록도 없음)" "$( [ -n "$EMPTY_G" ] && [ "$STATUS" = 200 ] && [ "$(j '.items|length')" = 0 ] && [ "$(j '.fallback')" = null ] && echo 1 || echo 0)" "장르 $(sql "SELECT name FROM genres WHERE id=${EMPTY_G:-0}")+넷플릭스·디즈니+: HTTP $STATUS, items $(j '.items|length'), fallback $(j .fallback)"
+check TC-57 "조건에 맞는 추천이 없으면 빈 목록(대신 보여주는 목록도 없음)" "$( [ -n "$EMPTY_G" ] && [ "$STATUS" = 200 ] && [ "$(j '.items|length')" = 0 ] && [ "$(j '.fallback')" = null ] && echo 1 || echo 0)" "장르 $(sql "SELECT name FROM genres WHERE id=${EMPTY_G:-0}")+OTT $(sql "SELECT name FROM watch_providers WHERE id=${EMPTY_P:-0}"): HTTP $STATUS, items $(j '.items|length'), fallback $(j .fallback)"
 
 NL="$WORK/nl.jar"; signup tc_lonely pass1234 '외톨이' "$NL"
 for id in $(sql "SELECT m.id FROM movies m WHERE NOT EXISTS (SELECT 1 FROM tiers t WHERE t.movie_id=m.id) ORDER BY m.popularity DESC LIMIT 10"); do
@@ -239,7 +241,7 @@ check TC-61 "표본 기준 미만 항목 없음(장르·연대 3, 감독 2)" "$(
 
 # ---------- 사용자·일치도 ----------
 req GET /api/users "" "$T"
-check TC-70 "사용자 목록: 일치도순·테스트 사용자 표시" "$( [ "$(j '[.items[]|select(.match!=null and .match.percent!=null)|.match.percent] as $a|($a==($a|sort|reverse))')" = true ] && [ "$(j '[.items[]|select(.isDemo)]|length')" = 20 ] && echo 1 || echo 0)" "$(j '.items|length')명, 테스트 사용자 $(j '[.items[]|select(.isDemo)]|length')명, 1위 $(j '.items[0].username') $(j '.items[0].match.percent')%"
+check TC-70 "사용자 목록: 일치도순·테스트 사용자 표시" "$( [ "$(j '[.items[]|select(.match!=null and .match.percent!=null)|.match.percent] as $a|($a==($a|sort|reverse))')" = true ] && [ "$(j '[.items[]|select(.isDemo)]|length')" = "$(sql "SELECT COUNT(*) FROM users WHERE is_demo")" ] && echo 1 || echo 0)" "$(j '.items|length')명, 테스트 사용자 $(j '[.items[]|select(.isDemo)]|length')명, 1위 $(j '.items[0].username') $(j '.items[0].match.percent')%"
 req GET "/api/users?sort=tierCount"
 check TC-71 "사용자 목록 평가 수순(비로그인)" "$( [ "$STATUS" = 200 ] && [ "$(j '[.items[].tierCount] as $a|($a==($a|sort|reverse))')" = true ] && echo 1 || echo 0)" "1위 $(j '.items[0].username') $(j '.items[0].tierCount')편, 일치도 표시=$(j '[.items[]|select(.match!=null)]|length')명"
 ACT="$(sql "SELECT id FROM genres WHERE name='액션'")"
@@ -292,10 +294,17 @@ check TC-83 "최신 영화 수집: RUNNING → SUCCESS/PARTIAL과 수치(두 번
 check TC-85 "초기 수집 기준(3,000편 이상, 한국어 500편 이상)" "$(sql "SELECT (COUNT(*)>=3000 AND SUM(original_language='ko')>=500) FROM movies")" "$(sql "SELECT CONCAT('영화 ', COUNT(*), '편, 한국어 ', SUM(original_language='ko'), '편') FROM movies")"
 check TC-87 "상세 보강 후 감독 있는 영화 95% 이상" "$(sql "SELECT (SUM(EXISTS(SELECT 1 FROM movie_credits c WHERE c.movie_id=m.id AND c.role='DIRECTOR'))/COUNT(*) >= 0.95) FROM movies m WHERE m.detail_fetched_at IS NOT NULL")" "$(sql "SELECT CONCAT(ROUND(100*SUM(EXISTS(SELECT 1 FROM movie_credits c WHERE c.movie_id=m.id AND c.role='DIRECTOR'))/COUNT(*),2), '%') FROM movies m WHERE m.detail_fetched_at IS NOT NULL")"
 check TC-88 "수집 기록에 요청·신규·갱신·실패 수" "$(sql "SELECT COUNT(*)=SUM(requested_count IS NOT NULL AND inserted_count IS NOT NULL AND updated_count IS NOT NULL AND failed_count IS NOT NULL AND finished_at IS NOT NULL) FROM collect_logs WHERE status<>'RUNNING'")" "$(sql "SELECT CONCAT(COUNT(*), '건, 종류 ', GROUP_CONCAT(DISTINCT job_type)) FROM collect_logs")"
-check TC-89 "시연 데이터: 테스트 사용자 20명, 각 80~200편" "$(sql "SELECT COUNT(*)=20 AND MIN(c)>=80 AND MAX(c)<=200 FROM (SELECT u.id, COUNT(t.movie_id) c FROM users u LEFT JOIN tiers t ON t.user_id=u.id WHERE u.is_demo GROUP BY u.id) x")" "$(sql "SELECT CONCAT(COUNT(*), '명, ', MIN(c), '~', MAX(c), '편') FROM (SELECT u.id, COUNT(t.movie_id) c FROM users u LEFT JOIN tiers t ON t.user_id=u.id WHERE u.is_demo GROUP BY u.id) x")"
+DEMO_C="SELECT u.id, u.username REGEXP '^demo_(action|drama|thriller|family|classic)[1-4]\$' first, COUNT(t.movie_id) c FROM users u LEFT JOIN tiers t ON t.user_id=u.id WHERE u.is_demo GROUP BY u.id"
+check TC-89 "시연 데이터: 테스트 사용자 125명(1차 20명 80~200편, 2차 105명 30~320편, 적게 매긴 사람이 더 많음)" "$(sql "SELECT COUNT(*)=125 AND SUM(first)=20 AND MIN(IF(first,c,999))>=80 AND MAX(IF(first,c,0))<=200 AND MIN(IF(first,999,c))>=30 AND MAX(IF(first,0,c))<=320 AND SUM(NOT first AND c<=80)>SUM(NOT first AND c>=150) FROM ($DEMO_C) x")" "$(sql "SELECT CONCAT(COUNT(*), '명, 1차 ', SUM(first), '명 ', MIN(IF(first,c,999)), '~', MAX(IF(first,c,0)), '편, 2차 ', MIN(IF(first,999,c)), '~', MAX(IF(first,0,c)), '편(80편 이하 ', SUM(NOT first AND c<=80), '명, 150편 이상 ', SUM(NOT first AND c>=150), '명)') FROM ($DEMO_C) x")"
 
 TOP60="SELECT movie_id FROM tiers t JOIN users u ON u.id=t.user_id WHERE u.is_demo GROUP BY movie_id ORDER BY COUNT(*) DESC, movie_id LIMIT 60"
-check TC-100 "시연 데이터: 테스트 사용자마다 많이 매긴 상위 60편 중 70%(42편) 이상 평가" "$(sql "SELECT MIN(c)>=42 FROM (SELECT t.user_id, COUNT(*) c FROM tiers t JOIN ($TOP60) top USING(movie_id) JOIN users u ON u.id=t.user_id WHERE u.is_demo GROUP BY t.user_id) x")" "$(sql "SELECT CONCAT(MIN(c), '~', MAX(c), '편, 평균 ', ROUND(AVG(c),1)) FROM (SELECT t.user_id, COUNT(*) c FROM tiers t JOIN ($TOP60) top USING(movie_id) JOIN users u ON u.id=t.user_id WHERE u.is_demo GROUP BY t.user_id) x")"
+TOP30="SELECT movie_id, COUNT(*) c FROM tiers t JOIN users u ON u.id=t.user_id WHERE u.is_demo GROUP BY movie_id ORDER BY COUNT(*) DESC, movie_id LIMIT 30"
+# 1차 20명끼리 많이 매긴 상위 60편 기준(2차 105명이 들어오기 전 규칙)
+IS_FIRST="u.username REGEXP '^demo_(action|drama|thriller|family|classic)[1-4]\$'"
+TOP60F="SELECT movie_id FROM tiers t JOIN users u ON u.id=t.user_id WHERE $IS_FIRST GROUP BY movie_id ORDER BY COUNT(*) DESC, movie_id LIMIT 60"
+FIRST20="SELECT t.user_id, COUNT(*) c FROM tiers t JOIN ($TOP60F) top USING(movie_id) JOIN users u ON u.id=t.user_id WHERE $IS_FIRST GROUP BY t.user_id"
+FAMOUS="SELECT m.id, (SELECT COUNT(*) FROM tiers t WHERE t.movie_id=m.id) c FROM movies m WHERE m.vote_count>=3000"
+check TC-100 "시연 데이터: 1차 20명은 자기들끼리 많이 매긴 상위 60편 중 42편 이상, 전체 상위 30편은 편마다 50명 이상, 투표 3,000표 이상 영화는 티어 3건 이상" "$(sql "SELECT (SELECT MIN(c)>=42 FROM ($FIRST20) a) AND (SELECT MIN(c)>=50 FROM ($TOP30) b) AND (SELECT SUM(c<3)=0 FROM ($FAMOUS) f)")" "$(sql "SELECT CONCAT('1차 ', (SELECT CONCAT(MIN(c),'~',MAX(c)) FROM ($FIRST20) a), '편, 상위 30편 ', (SELECT CONCAT(MIN(c),'~',MAX(c)) FROM ($TOP30) b), '명, 3,000표 이상 ', (SELECT COUNT(*) FROM ($FAMOUS) f), '편 중 3건 미만 ', (SELECT SUM(c<3) FROM ($FAMOUS) f), '편')")"
 
 # 온보딩 첫 묶음: 전체 20편, 한국 영화 10편이 각각 MovieTier 티어 수 내림차순
 signup tc_onb pass1234 '온보딩' "$WORK/onb.jar"
