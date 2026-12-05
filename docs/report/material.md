@@ -256,6 +256,7 @@
 | screen-main.png | 1.3 [서비스 메인 화면 캡처], 7.1 [최종 서비스 화면 캡처] |
 | screen-mobile.png | 1.3 [주요 기능 화면 캡처] 또는 7.1 (휴대폰 390×844: 추천에서 넷플릭스를 고른 상태, 영화 상세, 내 티어의 "더 매기기"를 펼친 상태, 화면 아래 탭 바) |
 | screen-recommend-ott.png, screen-detail.png, screen-explore.png, screen-user-tiers.png, screen-taste.png | 1.3 [주요 기능 화면 캡처] (탐색: SF·2010년대·우리 평균 티어순 294편, 다른 사람 티어표: 필름카메라 97% 일치·같이 본 영화 5편, 취향 분석: 15편·평균 3.4) |
+| screen-users.png | 1.3 [주요 기능 화면 캡처] (사용자 목록, 보고서용 계정 로그인: 전체 126명, 일치도순, 닉네임·아이디 검색 칸, 처음 24명. 개발 서버에서 찍음) |
 | system-architecture.png | 2.2 [시스템 구성도 삽입] |
 | project-structure.png | 2.3 [프로젝트 디렉터리 구조 캡처] |
 | api-request-code.png | 3.2 [API 요청 Java 코드 첨부] |
