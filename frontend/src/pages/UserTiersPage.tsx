@@ -47,7 +47,7 @@ export default function UserTiersPage() {
           </h1>
           <div className="small text-body-secondary mb-1">@{b.user.username} · {filtered ? '조건에 맞는 영화 ' : ''}{b.count}편</div>
           <div data-testid="match">
-            {mine ? <Link to="/me/tiers" className="small">내 티어표에서 편집하기</Link>
+            {mine ? <Link to="/me" className="small">내 티어에서 편집하기</Link>
               : user ? <MatchText match={b.match} />
               : <span className="small text-body-secondary"><Link to={'/login?next=' + encodeURIComponent(location.pathname)}>로그인</Link>하면 나와의 취향 일치도를 볼 수 있어요</span>}
           </div>

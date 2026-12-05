@@ -1,5 +1,5 @@
 //20241476-김도훈-(2026-12-05)
-// 내 취향 분석(FR-42): 티어 분포, 평균, 내 평균보다 후하게·박하게 주는 장르·감독·연대
+// 내 티어 > 취향 분석(FR-42): 티어 분포, 평균, 내 평균보다 후하게·박하게 주는 장르·감독·연대
 import { api } from '../api/client';
 import type { TasteRank } from '../api/types';
 import Distribution from '../components/Distribution';
@@ -38,22 +38,23 @@ function RankPanel({ title, rank, min }: { title: string; rank: TasteRank | unde
   );
 }
 
-export default function TastePage() {
+export default function TasteTab() {
   const { state, reload } = useAsync(() => api.taste(), []);
-  if (state.status === 'loading') return <div className="container"><BlockSkeleton height={200} /><div className="mt-3"><BlockSkeleton height={300} /></div></div>;
-  if (state.status === 'error') return <div className="container"><ErrorState error={state.error} onRetry={reload} /></div>;
+  if (state.status === 'loading') return <><BlockSkeleton height={200} /><div className="mt-3"><BlockSkeleton height={300} /></div></>;
+  if (state.status === 'error') return <ErrorState error={state.error} onRetry={reload} />;
   const t = state.data;
-  if (t.locked) return <div className="container"><h1 className="h4 mb-3">내 취향 분석</h1><LockedState what="취향 분석" count={t.tierCount} goal={t.goal} /></div>;
+  if (t.locked) return <LockedState what="취향 분석" count={t.tierCount} goal={t.goal} />;
   return (
-    <div className="container">
-      <h1 className="h4 mb-1">내 취향 분석</h1>
+    <>
       <p className="small text-body-secondary mb-3">숫자는 내 평균 점수(S=5 … D=1)보다 그 묶음에 몇 점 더 주거나 덜 주는지예요.</p>
       <div className="row g-3 mb-3">
         <div className="col-md-4">
           <div className="panel h-100">
             <div className="panel-title">요약</div>
-            <div className="score-card"><div className="score-value" data-testid="taste-count">{t.tierCount}편</div><div className="score-sub mb-3">매긴 영화</div>
-              <div className="score-value">{t.mean?.toFixed(1)}</div><div className="score-sub">내 평균 점수</div></div>
+            <div className="taste-summary">
+              <div><div className="score-value" data-testid="taste-count">{t.tierCount}편</div><div className="score-sub">매긴 영화</div></div>
+              <div><div className="score-value">{t.mean?.toFixed(1)}</div><div className="score-sub">내 평균 점수</div></div>
+            </div>
           </div>
         </div>
         <div className="col-md-8">
@@ -65,6 +66,6 @@ export default function TastePage() {
         <div className="col-lg-6"><RankPanel title="감독" rank={t.directors} min="감독당 2편 이상" /></div>
         <div className="col-lg-6"><RankPanel title="연대" rank={t.decades} min="연대당 3편 이상" /></div>
       </div>
-    </div>
+    </>
   );
 }

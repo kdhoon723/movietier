@@ -4,6 +4,7 @@
 <html lang="ko" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>권한 없음 · MovieTier</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/app.css">
 </head>

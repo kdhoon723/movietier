@@ -30,20 +30,21 @@ export default function UsersPage() {
       {state.status === 'error' && <ErrorState error={state.error} onRetry={reload} />}
       {state.status === 'success' && (state.data.items.length === 0
         ? <EmptyState title="아직 티어를 매긴 사용자가 없어요" />
-        : <div className="row g-3" data-testid="users">
+        : <div className="row g-2 g-md-3" data-testid="users">
             {state.data.items.filter((u) => u.username !== user?.username).map((u) => (
               <div key={u.username} className="col-12 col-md-6 col-lg-4">
-                <Link to={'/u/' + u.username} className="panel d-block text-decoration-none text-body h-100" data-user={u.username}>
-                  <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <Link to={'/u/' + u.username} className="panel user-card d-block text-decoration-none text-body h-100" data-user={u.username}>
+                  <div className="d-flex flex-wrap align-items-baseline column-gap-2 min-w-0">
                     <span className="fw-bold">{u.displayName}</span>{u.isDemo && <DemoBadge />}
+                    <span className="small text-body-secondary ms-auto">@{u.username} · {u.tierCount}편</span>
                   </div>
-                  <div className="small text-body-secondary mb-2">@{u.username} · 티어 {u.tierCount}편</div>
                   {u.match && (u.match.available && u.match.percent !== null
-                    ? <div>
-                        <div className="d-flex justify-content-between small mb-1"><span className="match-pill">{u.match.percent}%</span><span className="text-body-secondary">같이 본 영화 {u.match.common}편</span></div>
-                        <div className="progress" style={{ height: 6 }}><div className="progress-bar" style={{ width: u.match.percent + '%' }} /></div>
+                    ? <div className="d-flex align-items-center gap-2 mt-2 small">
+                        <span className="match-pill">{u.match.percent}%</span>
+                        <div className="progress flex-grow-1" style={{ height: 6 }}><div className="progress-bar" style={{ width: u.match.percent + '%' }} /></div>
+                        <span className="text-body-secondary text-nowrap">같이 본 {u.match.common}편</span>
                       </div>
-                    : <div className="small text-body-secondary">같이 본 영화 {u.match.common}편 · 5편부터 일치도를 계산해요</div>)}
+                    : <div className="small text-body-secondary mt-2">같이 본 영화 {u.match.common}편 · 5편부터 일치도를 계산해요</div>)}
                 </Link>
               </div>
             ))}

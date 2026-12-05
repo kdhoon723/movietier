@@ -1,16 +1,16 @@
 //20241476-김도훈-(2026-12-05)
-// 온보딩 티어 보드(FR-12): 인기 영화 30편을 S~D 칸에 끌어 놓거나 눌러서 매긴다
+// 온보딩 티어 보드(FR-12): 처음 10편을 S~D 칸에 끌어 놓거나 눌러서 매긴다
 import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { TIERS, type MovieSummary, type TierLetter } from '../api/types';
 import { useAuth } from '../components/AuthContext';
-import { BlockSkeleton, EmptyState, ErrorState } from '../components/StateViews';
-import {
-  DragPreview, DraggablePoster, DropArea, DropRow, TierPicker, tierCollision, useTierSensors,
-} from '../components/TierDnd';
+import { BlockSkeleton, ErrorState } from '../components/StateViews';
+import { DragPreview, DraggablePoster, DropRow, TierPicker, tierCollision, useTierSensors } from '../components/TierDnd';
 import { useToast } from '../components/Toast';
+import UnratedPool from '../components/UnratedPool';
+import { useUnrated } from '../hooks/useUnrated';
 
 type Placed = Record<TierLetter, MovieSummary[]>;
 const EMPTY: Placed = { S: [], A: [], B: [], C: [], D: [] };
@@ -29,30 +29,30 @@ export default function OnboardingPage() {
   const { setTierCount } = useAuth();
   const toast = useToast();
   const sensors = useTierSensors();
+  const unrated = useUnrated();
+  const loadUnrated = unrated.load;
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<Error | null>(null);
-  const [pool, setPool] = useState<MovieSummary[]>([]);
   const [placed, setPlaced] = useState<Placed>(EMPTY);
-  const [skipped, setSkipped] = useState<MovieSummary[]>([]);
   const [count, setCount] = useState(0);
   const [goal, setGoal] = useState(10);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [dragging, setDragging] = useState<MovieSummary | null>(null);
   const [picking, setPicking] = useState<MovieSummary | null>(null);
 
   const load = useCallback(() => {
     setStatus('loading');
-    Promise.all([api.onboarding([]), api.myTiers({})]).then(([onboarding, board]) => {
-      setPool(onboarding.items);
-      setCount(onboarding.myTierCount);
-      setGoal(onboarding.goal);
+    Promise.all([loadUnrated(), api.myTiers({})]).then(([onboarding, board]) => {
+      if (onboarding) {
+        setCount(onboarding.myTierCount);
+        setGoal(onboarding.goal);
+      }
       setPlaced(board.tiers);
       setStatus('ready');
     }, (err: unknown) => {
       setError(err instanceof Error ? err : new Error(String(err)));
       setStatus('error');
     });
-  }, []);
+  }, [loadUnrated]);
 
   useEffect(load, [load]);
 
@@ -69,8 +69,7 @@ export default function OnboardingPage() {
   /** 티어 칸에 놓기: 화면을 먼저 바꾸고 서버에 저장한다 */
   const place = (movie: MovieSummary, tier: TierLetter) => {
     if (tierOf(placed, movie.id) === tier) return;
-    setPool((p) => p.filter((m) => m.id !== movie.id));
-    setSkipped((s) => s.filter((m) => m.id !== movie.id));
+    unrated.take(movie.id);
     setPlaced((p) => {
       const next = withoutMovie(p, movie.id);
       next[tier] = [{ ...movie, myTier: tier }, ...next[tier]];
@@ -79,14 +78,11 @@ export default function OnboardingPage() {
     api.setTier(movie.id, tier).then((r) => applyCount(r.myTierCount), fail);
   };
 
-  /** 매긴 티어를 지우고 다른 칸으로 옮긴다 */
+  /** 매긴 티어를 지우고 후보 줄이나 "안 봤어요" 줄로 옮긴다 */
   const unplace = (movie: MovieSummary, to: 'pool' | 'skip') => {
     const wasRated = tierOf(placed, movie.id) !== null;
     setPlaced((p) => withoutMovie(p, movie.id));
-    setPool((p) => p.filter((m) => m.id !== movie.id));
-    setSkipped((s) => s.filter((m) => m.id !== movie.id));
-    if (to === 'pool') setPool((p) => [{ ...movie, myTier: null }, ...p]);
-    else setSkipped((s) => [{ ...movie, myTier: null }, ...s]);
+    unrated.put(movie, to);
     if (wasRated) api.removeTier(movie.id).then((r) => applyCount(r.myTierCount), fail);
   };
 
@@ -101,21 +97,6 @@ export default function OnboardingPage() {
     if (!movie || typeof target !== 'string') return;
     if (target.startsWith('tier-')) place(movie, target.slice(5) as TierLetter);
     else if (target === 'skip' || target === 'pool') unplace(movie, target);
-  };
-
-  /** 다른 영화 더 보기: 이번 화면에서 "안 봤어요"로 넘긴 영화와 지금 보이는 영화는 빼고 받는다 */
-  const more = async () => {
-    setLoadingMore(true);
-    try {
-      const exclude = [...skipped, ...pool].map((m) => m.id);
-      const r = await api.onboarding(exclude);
-      setPool(r.items);
-      applyCount(r.myTierCount);
-    } catch (err) {
-      toast(err instanceof ApiError ? err.message : '영화를 더 불러오지 못했어요', { error: true });
-    } finally {
-      setLoadingMore(false);
-    }
   };
 
   if (status === 'loading') {
@@ -135,6 +116,7 @@ export default function OnboardingPage() {
           <h1 className="h5 mb-1">본 영화에 티어를 매겨 주세요</h1>
           <div className="small text-body-secondary mb-2">
             포스터를 끌어 S~D 칸에 놓거나, 눌러서 티어를 고르세요. 안 본 영화는 "안 봤어요"로 넘기면 돼요.
+            10편을 넘긴 뒤에도 내 티어 화면에서 계속 매길 수 있어요.
           </div>
           <div className="d-flex align-items-center gap-2">
             <div className="progress flex-grow-1" style={{ height: 10 }} role="progressbar"
@@ -151,35 +133,15 @@ export default function OnboardingPage() {
 
       <DndContext sensors={sensors} collisionDetection={tierCollision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
         <div className="onboarding-layout">
-        <div className="onboarding-rows">
-          {TIERS.map((t) => (
-            <DropRow key={t} id={'tier-' + t} label={t} labelClass={'tier-bg-' + t} emptyText="여기에 놓기">
-              {placed[t].map((m) => <DraggablePoster key={m.id} movie={m} onOpen={setPicking} />)}
-            </DropRow>
-          ))}
-          <DropRow id="skip" label={<span style={{ fontSize: '.8rem', color: 'var(--mt-muted)' }}>안 봤어요</span>}
-                   labelClass="bg-body-secondary" emptyText="안 본 영화를 여기에 두면 저장하지 않고 넘겨요">
-            {skipped.map((m) => <DraggablePoster key={m.id} movie={m} onOpen={setPicking} />)}
-          </DropRow>
-        </div>
-
-        <DropArea id="pool" className="panel onboarding-pool">
-          <div className="section-title mb-2">
-            <span>아직 안 매긴 영화 <span className="text-body-secondary small">{pool.length}편</span></span>
-            <button type="button" className="btn btn-sm btn-secondary" onClick={more} disabled={loadingMore}>
-              {loadingMore ? '불러오는 중…' : '다른 영화 더 보기'}
-            </button>
+          <div className="onboarding-rows">
+            {TIERS.map((t) => (
+              <DropRow key={t} id={'tier-' + t} label={t} labelClass={'tier-bg-' + t} emptyText="여기에 놓기">
+                {placed[t].map((m) => <DraggablePoster key={m.id} movie={m} onOpen={setPicking} />)}
+              </DropRow>
+            ))}
           </div>
-          {pool.length === 0
-            ? <EmptyState title="이 묶음을 다 봤어요" action={{ onClick: more, label: '다른 영화 더 보기' }}>
-                매긴 영화는 위 칸에 남아 있어요.
-              </EmptyState>
-            : <div className="pool-strip" data-testid="pool">
-                {pool.map((m) => <DraggablePoster key={m.id} movie={m} onOpen={setPicking} />)}
-              </div>}
-        </DropArea>
+          <UnratedPool unrated={unrated} onOpen={setPicking} className="onboarding-pool" />
         </div>
-
         <DragOverlay>{dragging ? <DragPreview movie={dragging} /> : null}</DragOverlay>
       </DndContext>
 

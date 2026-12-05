@@ -1,6 +1,7 @@
 //20241476-김도훈-(2026-12-05)
 // 영화 상세(FR-15, FR-16): 기본 정보, 세 점수(우리 평균·나의 예상·외부 평점), 분포, 내 티어, 국내 OTT
-import { useState } from 'react';
+// 휴대폰은 내 티어를 제목 바로 아래에 두고, 세 점수는 한 줄 3칸으로 줄이고, 줄거리는 4줄까지 보인다
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { api, ApiError, tmdbImage } from '../api/client';
 import { TIERS, type ExternalInfo, type MovieDetail, type TierLetter } from '../api/types';
@@ -11,6 +12,7 @@ import { BlockSkeleton, ErrorState } from '../components/StateViews';
 import TierBadge from '../components/TierBadge';
 import { useToast } from '../components/Toast';
 import { useAsync, type AsyncState } from '../hooks/useAsync';
+import { PHONE, useMediaQuery } from '../hooks/useMediaQuery';
 import NotFoundPage from './NotFoundPage';
 
 function AverageCard({ movie }: { movie: MovieDetail }) {
@@ -76,6 +78,64 @@ function ExternalCard({ state }: { state: AsyncState<ExternalInfo> }) {
     <div className="panel score-card" data-testid="external-card">
       <div className="panel-title d-flex justify-content-between"><span>외부 평점</span><span className="fw-normal">MDBList 제공</span></div>
       {body}
+    </div>
+  );
+}
+
+/** 휴대폰용 세 점수 한 줄 요약 */
+function ScoreStrip({ movie, external, loginPath }: { movie: MovieDetail; external: AsyncState<ExternalInfo>; loginPath: string }) {
+  const s = movie.stats;
+  const p = movie.prediction;
+  let prediction;
+  if (p.available && p.tier) prediction = <><TierBadge tier={p.tier} /><span className="strip-value">{p.score?.toFixed(1)}</span><span className="strip-sub">비슷한 {p.neighborCount}명</span></>;
+  else if (p.reason === 'LOGIN_REQUIRED') prediction = <Link className="strip-sub" to={loginPath}>로그인하면 보여요</Link>;
+  else if (p.reason === 'NOT_ENOUGH_TIERS') prediction = <Link className="strip-sub" to="/onboarding">{10 - (p.myTierCount ?? 0)}편 더 매기면 열려요</Link>;
+  else prediction = <span className="strip-sub">비슷한 사용자가 부족해요</span>;
+
+  let ext;
+  if (external.status === 'loading') ext = <span className="strip-sub">불러오는 중</span>;
+  else if (external.status === 'error' || external.data.ratings.status === 'ERROR') ext = <span className="strip-sub">불러오지 못했어요</span>;
+  else if (external.data.ratings.status === 'NOT_FOUND') ext = <span className="strip-sub">정보 없음</span>;
+  else {
+    const r = external.data.ratings;
+    ext = <><span className="strip-value">{r.imdb ?? '-'}</span><span className="strip-sub">IMDb{r.rtCritic != null ? ' · 로튼 ' + r.rtCritic + '%' : ''}</span></>;
+  }
+
+  return (
+    <div className="score-strip panel" data-testid="score-strip">
+      <div data-testid="avg-strip">
+        <div className="panel-title">우리 평균</div>
+        {s.avgTier
+          ? <><TierBadge tier={s.avgTier} /><span className="strip-value">{s.avgScore?.toFixed(1)}</span><span className="strip-sub">{s.tierCount}명</span></>
+          : <span className="strip-sub">{s.tierCount}명 평가(3명부터)</span>}
+      </div>
+      <div data-testid="prediction-strip"><div className="panel-title">나의 예상</div>{prediction}</div>
+      <div data-testid="external-strip"><div className="panel-title">외부 평점</div>{ext}</div>
+    </div>
+  );
+}
+
+/** 줄거리. clamp를 주면 그 줄 수까지만 보이고 넘치면 "더 보기"로 펼친다 */
+function Overview({ text, clamp, className }: { text: string; clamp?: number; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && clamp && !open) setOverflow(el.scrollHeight > el.clientHeight + 1);
+  }, [text, clamp, open]);
+  const clamped = clamp && !open;
+  return (
+    <div className={className}>
+      <p ref={ref} className="mb-0 text-body-secondary overview" data-testid="overview"
+         style={clamped ? { WebkitLineClamp: clamp, display: '-webkit-box', WebkitBoxOrient: 'vertical', overflow: 'hidden' } : undefined}>
+        {text}
+      </p>
+      {clamp && (overflow || open) && (
+        <button type="button" className="btn btn-link px-0 more-link" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? '접기' : '더 보기'}
+        </button>
+      )}
     </div>
   );
 }
@@ -156,6 +216,7 @@ export default function MovieDetailPage() {
   const location = useLocation();
   const { state, reload, setData } = useAsync(() => api.movie(movieId), [movieId]);
   const external = useAsync(() => api.external(movieId), [movieId]);
+  const phone = useMediaQuery(PHONE);
 
   if (!Number.isInteger(movieId) || movieId <= 0) return <NotFoundPage what="영화" />;
   if (state.status === 'loading') {
@@ -206,23 +267,30 @@ export default function MovieDetailPage() {
                   <span key={c.id}>{i > 0 && ', '}<Link to={'/explore?person=' + encodeURIComponent(c.name)}>{c.name}</Link></span>
                 )) : '정보 없음'}
               </div>
-              {m.overview && <p className="mt-3 mb-0 d-none d-md-block text-body-secondary" style={{ maxWidth: '52rem' }}>{m.overview}</p>}
+              {m.overview && !phone && <Overview text={m.overview} className="mt-3" />}
             </div>
           </div>
-          {m.overview && <p className="mt-3 mb-0 d-md-none small text-body-secondary">{m.overview}</p>}
         </div>
       </div>
 
       <div className="container">
-        <div className="row g-3 mb-3">
-          <div className="col-md-4"><AverageCard movie={m} /></div>
-          <div className="col-md-4"><PredictionCard movie={m} loginPath={loginPath} /></div>
-          <div className="col-md-4"><ExternalCard state={external.state} /></div>
-        </div>
-        <div className="row g-3">
-          <div className="col-md-6">
+        {phone ? (
+          <>
             <MyTierPanel movie={m} onChange={(next) => setData(() => next)} />
-            <div className="mt-3"><ProvidersPanel state={external.state} /></div>
+            <div className="mt-3"><ScoreStrip movie={m} external={external.state} loginPath={loginPath} /></div>
+            {m.overview && <Overview text={m.overview} clamp={4} className="mt-3 small" />}
+          </>
+        ) : (
+          <div className="row g-3 mb-3">
+            <div className="col-md-4"><AverageCard movie={m} /></div>
+            <div className="col-md-4"><PredictionCard movie={m} loginPath={loginPath} /></div>
+            <div className="col-md-4"><ExternalCard state={external.state} /></div>
+          </div>
+        )}
+        <div className={'row g-3' + (phone ? ' mt-0' : '')}>
+          <div className="col-md-6">
+            {!phone && <div className="mb-3"><MyTierPanel movie={m} onChange={(next) => setData(() => next)} /></div>}
+            <ProvidersPanel state={external.state} />
           </div>
           <div className="col-md-6">
             <div className="panel h-100">
