@@ -452,11 +452,13 @@ body {
     align-items: start;
     gap: 1rem;
   }
+  // 화면 높이 안에 고정하고 후보 목록만 안에서 스크롤해, 아래 "안 봤어요" 줄은 늘 보이게 한다
   .onboarding-pool {
     position: sticky;
     top: 4.75rem;
     max-height: calc(100vh - 6rem);
-    overflow-y: auto;
+    .unrated-pool { min-height: 0; overflow-y: auto; }
+    > .tier-row { flex: 0 0 auto; }
   }
   .onboarding-pool .pool-strip .tier-item { flex-basis: 4.6rem; }
 }
