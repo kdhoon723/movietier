@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>권한 없음 · MovieTier</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/app.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}${applicationScope.appCss}">
 </head>
 <body>
 <main class="container py-5">

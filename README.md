@@ -89,7 +89,7 @@ curl http://172.17.0.1:8795/api/health        # 4. 확인
 
 ### 5. 테스트
 ```bash
-mvn test                 # JUnit 37개(점수 계산, TMDB 재시도, 파싱, 수집 규칙 등)
+mvn test                 # JUnit 39개(점수 계산, TMDB 재시도, 파싱, 수집 규칙 등)
 scripts/tc-api.sh        # API 테스트 케이스 71개(curl). 개발 Tomcat 실행·시연 데이터 적재 상태에서
 scripts/tc-env.sh        # 키 없음·잘못된 키·DB 연결 실패·캐시 테스트(설정을 바꿔 개발 Tomcat을 다시 시작한 뒤 되돌림)
 ```
@@ -108,7 +108,7 @@ movietier/
 │   ├── dao/                     JDBC DAO 9개
 │   ├── model/                   모델 17개, tmdb/(TMDB JSON 매핑), mdblist/
 │   ├── filter/                  EncodingFilter, SpaFallbackFilter
-│   ├── util/                    DBUtil, AppConfig, JsonUtil, TierScale …
+│   ├── util/                    DBUtil, AppConfig, AppAssets, JsonUtil, TierScale …
 │   └── tool/                    CollectMain, DemoSeedMain(명령줄 도구)
 ├── src/main/webapp/             META-INF/context.xml, WEB-INF/web.xml, WEB-INF/views/admin/*.jsp
 ├── src/test/java/               JUnit

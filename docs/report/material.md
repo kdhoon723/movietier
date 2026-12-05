@@ -240,12 +240,12 @@
 | 사용자·티어 | 사용자 22명(관리자 1, 테스트 사용자 20, 보고서용 회원 1), 티어 2,316건(테스트 사용자 2,301 + 회원 15) |
 | 시연 데이터 | 취향 그룹 5개 × 4명, 각 82~194편. 평균 일치도: 같은 그룹 88.6%, 다른 그룹 48.4% |
 | 테스트 케이스 | 137개 모두 통과: API 71(curl), 설정 11, 화면 48(Playwright), JUnit 3묶음, 명령줄 도구 4 (`docs/test-results.md`) |
-| 단위 테스트 | JUnit 9개 클래스, 테스트 37개, 실패 0 |
+| 단위 테스트 | JUnit 10개 클래스, 테스트 39개, 실패 0 |
 | 테스트 중 찾아 고친 문제 | 4건(추천 0편 대체 목록, 없는 API 주소 JSON 404, 관리자 화면 숫자 형식, TMDB 키 없음 안내) + 새 사용자 추천 보강 |
 | 응답 시간(TC-95, 5회 중 최댓값) | 탐색 0.005~0.008초, 추천 0.014초, OTT 필터 추천 0.019초 (영화 3,682편·티어 2,885건 상태) |
 | 빌드 | `mvn package` 한 번으로 React 빌드 포함 WAR(약 11.3MB) |
 | 배포 | https://movietier.kdhoon.me (Tomcat 11, systemd 사용자 서비스, Cloudflare 터널, https일 때 세션 쿠키 Secure) |
-| 코드 규모 | Java 소스 67개(Servlet 9, Service 13, DAO 9, Model 26, Filter 2, Util 6, Tool 2), React 화면 파일 13개·컴포넌트 14개 |
+| 코드 규모 | Java 소스 68개(Servlet 9, Service 13, DAO 9, Model 26, Filter 2, Util 7, Tool 2), React 화면 파일 13개·컴포넌트 14개 |
 
 ## 그림 넣을 위치
 

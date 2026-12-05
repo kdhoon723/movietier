@@ -27,12 +27,12 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    // 관리자 JSP도 같은 테마를 쓰도록 CSS를 이름이 고정된 파일 하나로 만든다
+    // CSS를 파일 하나(assets/app-해시.css)로 만든다. 관리자 JSP는 서버 시작 때 index.html에서 이 이름을 읽어 쓴다(AppAssets)
     cssCodeSplit: false,
     rollupOptions: {
       output: {
         assetFileNames: (info) =>
-          info.names.some((n) => n.endsWith('.css')) ? 'assets/app.css' : 'assets/[name]-[hash][extname]',
+          info.names.some((n) => n.endsWith('.css')) ? 'assets/app-[hash][extname]' : 'assets/[name]-[hash][extname]',
       },
     },
   },

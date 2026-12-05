@@ -16,7 +16,7 @@
     <title>수집 관리 · MovieTier 관리자</title>
     <%-- React 화면과 같은 자체 테마(Bootstrap Sass 빌드 결과, frontend/src/styles/theme.scss) --%>
     <link rel="icon" type="image/svg+xml" href="${pageContext.request.contextPath}/favicon.svg">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/app.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}${applicationScope.appCss}">
 </head>
 <body>
 <nav class="navbar navbar-dark mt-nav mb-4">

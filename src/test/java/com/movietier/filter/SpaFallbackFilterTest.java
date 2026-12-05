@@ -37,6 +37,9 @@ class SpaFallbackFilterTest {
         assertEquals("no-cache", SpaFallbackFilter.cacheControl("GET", "/recommend"));
         assertEquals("no-cache", SpaFallbackFilter.cacheControl("HEAD", "/movies/603"));
         assertEquals("public, max-age=31536000, immutable", SpaFallbackFilter.cacheControl("GET", "/assets/index-Bb-Hv0fJ.js"));
+        assertEquals("public, max-age=31536000, immutable", SpaFallbackFilter.cacheControl("GET", "/assets/app-D3x_9kQa.css"));
+        assertEquals("public, max-age=31536000, immutable", SpaFallbackFilter.cacheControl("GET", "/assets/PretendardVariable.subset.0-BHUkWNFR.woff2"));
+        assertEquals("no-cache", SpaFallbackFilter.cacheControl("GET", "/assets/app.css"));
         assertNull(SpaFallbackFilter.cacheControl("GET", "/api/movies"));
         assertNull(SpaFallbackFilter.cacheControl("GET", "/admin/collect"));
         assertNull(SpaFallbackFilter.cacheControl("POST", "/recommend"));

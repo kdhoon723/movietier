@@ -162,7 +162,7 @@
 | TC-96 | AC-30-2, BR-43 | 영화 3,681편 | mvn exec:java -Dexec.args=initial 다시 실행 | - | movies 수 그대로, 기록 신규 0 | 도구 |
 | TC-42 | EX-E19 | TMDB_API_KEY 없는 설정 | GET /api/search/tmdb | q=Barbie | 502 TMDB_UNAVAILABLE "TMDB 설정이 없어요" | 설정 |
 | TC-45 | EX-E19 | TMDB 키 없음, 관리자 | GET /admin/collect | - | 경고 문구, 수집 버튼 disabled | 설정 |
-| UI-36 | FR-34, NFR-04 | 관리자 계정 | 비로그인으로 /admin/collect → 로그인 | - | 로그인 후 JSP 화면, React와 같은 /assets/app.css 테마 | 화면 |
+| UI-36 | FR-34, NFR-04 | 관리자 계정 | 비로그인으로 /admin/collect → 로그인 | - | 로그인 후 JSP 화면, React와 같은 테마 CSS(/assets/app-해시.css) | 화면 |
 
 ## 새 사용자 추천(10편만 매긴 경우)
 
@@ -224,9 +224,9 @@
 |---|---|---|---|---|---|---|
 | TC-92 | NFR-05, 배포 | - | 로그인 응답 헤더 | X-Forwarded-Proto: https 있음/없음 | 있으면 Secure; HttpOnly; SameSite=Lax, 없으면 Secure 없음 | API |
 | TC-94 | NFR-01 | - | GET /api/health | - | status ok, db ok | API |
-| TC-102 | NFR-04, 배포 | 개발 Tomcat | GET /, /recommend, /movies/603, /assets/index-*.js, /api/health 응답 헤더 | - | 앞의 세 개는 Cache-Control: no-cache, /assets는 public, max-age=31536000, immutable, API는 no-store | API |
+| TC-102 | NFR-04, 배포 | 개발 Tomcat | GET /, /recommend, /movies/603, /assets/index-*.js, /assets/app-*.css, /api/health 응답 헤더 | - | 앞의 세 개는 Cache-Control: no-cache, 해시가 붙은 /assets JS·CSS는 public, max-age=31536000, immutable, API는 no-store | API |
 | TC-95 | NFR-07, AC-N07 | 시연 데이터 | 탐색 3종·추천 2종 각 5회 curl -w | - | 탐색 1초, 추천 2초 안 | API |
-| TC-98 | NFR-01, AC-N01 | target, node_modules, dist 없음 | mvn package | - | 성공, WAR에 index.html·assets/app.css·context.xml 포함 | 도구 |
+| TC-98 | NFR-01, AC-N01 | target, node_modules, dist 없음 | mvn package | - | 성공, WAR에 index.html·assets/app-해시.css·context.xml 포함 | 도구 |
 | UI-37 | AC-N01 | WAR 배포 | /movies/603 새로고침 | - | React 화면이 열림 | 화면 |
 | TC-J3 | NFR-10 외 | - | AuthServiceTest, MdbListParsingTest, TmdbParsingTest, CollectServiceTest, AppConfigTest, SpaFallbackFilterTest, MovieDAOTest | - | 아이디·비밀번호 규칙, 외부 응답 파싱·캐시 기간, 수집 상태 규칙(BR-47), 설정 파일 읽기, React 경로 판별, 언어 코드의 한국어 이름(cn → 광둥어, 모르는 코드 → "기타(코드)") | JUnit |
 | TC-99 | 배포 | .run 아래 임시 경로 | scripts/prod-setup.sh를 임시 경로·개발 포트로 실행하고 catalina.sh run | - | server.xml 주소·포트 치환, ROOT.war 배포, SIGTERM 정상 종료 | 도구 |

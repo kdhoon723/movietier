@@ -11,19 +11,23 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.regex.Pattern;
 
 /**
  * React Router 경로(/movies/603, /u/dohun 등)를 새로 고치거나 주소로 바로 열면
  * 서버에는 그 파일이 없으므로 React 첫 화면(index.html)을 돌려준다(AC-N01).
  * API(/api), 관리자 JSP(/admin), 정적 파일(확장자가 있는 경로)은 그대로 넘긴다.
  * 캐시 헤더도 여기서 붙인다. index.html은 배포 때마다 바뀌므로 매번 서버에 확인하게 하고(no-cache),
- * 이름에 해시가 붙은 /assets/* 파일은 내용이 바뀌면 이름도 바뀌므로 오래 캐시한다.
+ * 이름에 해시가 붙은 /assets/* 파일(index-Bb-Hv0fJ.js)은 내용이 바뀌면 이름도 바뀌므로 오래 캐시하고,
+ * /assets/ 아래라도 해시가 없는 이름은 바뀌어도 주소가 같으므로 매번 확인하게 한다.
  */
 @WebFilter("/*")
 public class SpaFallbackFilter implements Filter {
 
     static final String NO_CACHE = "no-cache";
     static final String IMMUTABLE = "public, max-age=31536000, immutable";
+    /** Vite가 붙이는 8글자 해시: 이름-해시.확장자 */
+    private static final Pattern HASHED = Pattern.compile("[^/]+-[A-Za-z0-9_-]{8}\\.[A-Za-z0-9]+");
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -63,7 +67,8 @@ public class SpaFallbackFilter implements Filter {
             return NO_CACHE;
         }
         if (path.startsWith("/assets/")) {
-            return IMMUTABLE;
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            return HASHED.matcher(name).matches() ? IMMUTABLE : NO_CACHE;
         }
         return null;
     }
